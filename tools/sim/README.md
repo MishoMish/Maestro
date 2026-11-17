@@ -13,10 +13,12 @@ The first run calls `setup.sh`, which downloads simavr into `tools/sim/.deps` wi
 | File | Covers |
 | --- | --- |
 | `test_guide.py` | The build guide against the firmware's real pins, deliberately wrong wiring, and the on-chip self-test in the simulator |
-| `test_menus.py` | Menus, Yes/No, knob, key reading, resistor tolerance, idle screen, Free play, Records |
+| `test_menus.py` | Menus, Yes/No, knob, key reading, resistor tolerance, idle screen, Music and Free play, Records |
 | `test_game.py` | Channels per mode, lives, Easy, rhythm, replay, pause, scoring, records |
 | `test_ear.py` | Ear mode |
 | `test_full_games.py` | Whole pieces from level 1 to the win |
+
+**Songs:** the tests run the `sim` build, which has the public songs only, so songs in `tools/songs/private/` don't affect them. The song count, list sizes and record slots come from `tools/songs/`, so adding or removing a public song doesn't break them either.
 
 **After changing songs or rules:** some tests expect the current songs, rules and 3-song list, so they can fail even when the change is fine. Update those tests, or check that the failures are expected.
 

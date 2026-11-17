@@ -12,18 +12,19 @@
 #endif
 
 enum State : uint8_t {
-  ST_BOOT, ST_MENU, ST_PIECE, ST_RECORDS, ST_YESNO, ST_MESSAGE, ST_FREE, ST_IDLE,
+  ST_BOOT, ST_MENU, ST_PIECE, ST_RECORDS, ST_YESNO, ST_MESSAGE, ST_MUSIC, ST_FREE, ST_IDLE, ST_SONG,
   ST_PROMPT, ST_INPUT, ST_SETTLE, ST_FEEDBACK,
   ST_EAR_INTRO, ST_EAR_PROMPT, ST_EAR_ANSWER,
   ST_ENDING, ST_WIN_PIECE, ST_RESULT
 };
 enum Mode : uint8_t { MODE_LIGHT, MODE_SOUND, MODE_BOTH, MODE_EAR };
-enum MenuItem : uint8_t { ITEM_LIGHT, ITEM_SOUND, ITEM_BOTH, ITEM_EAR, ITEM_FREE, ITEM_RECORDS, ITEM_RESET };
+enum MenuItem : uint8_t { ITEM_LIGHT, ITEM_SOUND, ITEM_BOTH, ITEM_EAR, ITEM_MUSIC, ITEM_RECORDS, ITEM_RESET };
 enum YesNo : uint8_t { YN_EASY, YN_RESET, YN_QUIT };
 enum After : uint8_t { AFTER_RESUME, AFTER_QUESTION, AFTER_INTRO, AFTER_WIN, AFTER_GAME_OVER };
 
 static const char MENU_NAMES[KNOB_TICKS][14] PROGMEM = {
-  "Light only", "Sound only", "Light + sound", "Ear", "Free play", "Records", "Reset records"};
+  "Light only", "Sound only", "Light + sound", "Ear", "Music", "Records", "Reset records"};
+static const uint8_t MUSIC_ITEMS = SONG_COUNT + 2;   // Q36: Free play, every song, Back
 static const char NOTE_NAMES[8][4] PROGMEM = {"Do", "Re", "Mi", "Fa", "Sol", "La", "Si", "Do'"};
 static const uint8_t EAR_NOTE_ORDER[8] PROGMEM = {0, 2, 4, 7, 5, 1, 3, 6};  // Q14: До Ми Сол first
 
@@ -124,6 +125,14 @@ static void goPieceList() {
   setState(ST_PIECE);
 }
 
+// Q36: the Music list on tick 5. Free play, then every song in full, then Back.
+static void goMusicList() {
+  menuItem = knobItem(MUSIC_ITEMS, 255);
+  announceItem(menuItem, MUSIC_ITEMS, true);
+  idleSince = now;
+  setState(ST_MUSIC);
+}
+
 static void openYesNo(YesNo kind) {
   yesNoKind = kind;
   yesNoValue = false;   // always opens on No (Q9)
@@ -173,6 +182,26 @@ static void playStop() {
   ledsSet(0);
   toneOff();
   playNoteOn = false;
+}
+
+// Q36: a whole song, played by the device. Outside a game, so it uses every channel (Q8).
+static void startSong(uint8_t index) {
+  mode = MODE_BOTH;
+  memcpy_P(&song, &SONGS[index], sizeof(Song));
+  baseTick = tick;
+  playStart(song.noteCount, PROMPT_LEAD_MS);
+  setState(ST_SONG);
+}
+
+static void drawSong() {
+  strcpy_P(line0, song.title);
+  if (playNoteOn) {
+    uint8_t key = SONG_NOTE(pgm_read_byte(song.notes + playPos));
+    snprintf_P(line1, sizeof(line1), PSTR("%-4S %u/%u"), NOTE_NAMES[key], playPos + 1, playTotal);
+  } else if (playPos == 0) {
+    strcpy_P(line1, PSTR("Listen"));
+  }
+  lcdShow(line0, line1);
 }
 
 // --- Game ---
@@ -524,6 +553,22 @@ static void draw() {
     case ST_MESSAGE:
       lcdShow("Records cleared", "");
       break;
+    case ST_MUSIC:
+      drawTitleItem(F("Music"), menuItem, MUSIC_ITEMS);
+      if (menuItem == 0) {
+        strcpy_P(line1, PSTR("Free play"));
+      } else if (menuItem == MUSIC_ITEMS - 1) {
+        strcpy_P(line1, PSTR("Back"));
+      } else {
+        Song item;
+        memcpy_P(&item, &SONGS[menuItem - 1], sizeof(Song));
+        strcpy_P(line1, item.title);
+      }
+      lcdShow(line0, line1);
+      break;
+    case ST_SONG:
+      drawSong();
+      break;
     case ST_FREE:
       strcpy_P(line0, PSTR("Free play"));
       if (keyHeld() >= 0) strcpy_P(line1, NOTE_NAMES[keyHeld()]);
@@ -614,10 +659,8 @@ static void handleMenuPress() {
       mode = MODE_EAR;
       openYesNo(YN_EASY);   // Q34
       break;
-    case ITEM_FREE:
-      setState(ST_FREE);
-      baseTick = tick;
-      idleSince = now;
+    case ITEM_MUSIC:
+      goMusicList();
       break;
     case ITEM_RECORDS:
       menuItem = knobItem(SONG_COUNT + 2, 255);
@@ -770,7 +813,52 @@ void loop() {
         toneOff();
         freeKey = -1;
         cuePlay(CUE_BACK, true, true);
-        goMenu();
+        goMusicList();
+      }
+      break;
+    }
+
+    case ST_MUSIC: {
+      uint8_t item = knobItem(MUSIC_ITEMS, menuItem);
+      if (item != menuItem) {
+        menuItem = item;
+        cueStop();
+        announceItem(item, MUSIC_ITEMS, true);
+        idleSince = now;
+        screenDirty = true;
+      }
+      if (pressed) {
+        cueStop();
+        ledsSet(0);
+        if (menuItem == MUSIC_ITEMS - 1) {
+          cuePlay(CUE_BACK, true, true);
+          goMenu();
+        } else {
+          cuePlay(CUE_CONFIRM, true, true);
+          if (menuItem == 0) {
+            baseTick = tick;
+            idleSince = now;
+            setState(ST_FREE);
+          } else {
+            startSong(menuItem - 1);
+          }
+        }
+      }
+      break;
+    }
+
+    case ST_SONG: {
+      bool wasOn = playNoteOn;
+      bool finished = playUpdate();
+      if (playNoteOn && !wasOn) screenDirty = true;   // show each note as it starts
+      if (pressed || tick != baseTick) {   // Q36: any key or a knob turn stops the song
+        playStop();
+        cuePlay(CUE_BACK, true, true);
+        goMusicList();
+      } else if (finished) {
+        playStop();
+        cuePlay(CUE_HAPPY, true, true);
+        goMusicList();
       }
       break;
     }

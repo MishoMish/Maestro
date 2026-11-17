@@ -10,9 +10,47 @@ import make_songs  # noqa: E402
 import wiring  # noqa: E402
 
 LIB = Path(__file__).resolve().parent / ".deps" / "libharness.so"
-ELF = ROOT / "code" / ".pio" / "build" / "uno" / "firmware.elf"
+ELF = ROOT / "code" / ".pio" / "build" / "sim" / "firmware.elf"   # the game, public songs only
 LADDER_OHMS = 220.0
 PULL_DOWN_OHMS = 10000.0
+
+
+def _config(name):
+    """A number from the firmware's config.h, so the knob model follows the firmware."""
+    import re
+    text = (ROOT / "code" / "src" / "config.h").read_text()
+    return int(re.search(r"\b%s = (\d+);" % name, text).group(1))
+
+
+KNOB_FIRST_MARK = _config("KNOB_FIRST_MARK")
+KNOB_LAST_MARK = _config("KNOB_LAST_MARK")
+KNOB_HYSTERESIS = _config("KNOB_HYSTERESIS")
+
+
+def knob_edge(item, count):
+    """Lower edge of item (0-based) in a list of count items, as in input.cpp."""
+    span = KNOB_LAST_MARK - KNOB_FIRST_MARK
+    num = (item * 2 - 1) * span
+    den = (count - 1) * 2
+    return KNOB_FIRST_MARK + int(num / den)   # C division truncates toward zero
+
+
+def knob_centre(item, count):
+    """A1 at the middle of item (0-based), as in input.cpp."""
+    return KNOB_FIRST_MARK + item * (KNOB_LAST_MARK - KNOB_FIRST_MARK) // (count - 1)
+
+
+def knob_zone(value, count, current=None):
+    """The firmware's zoneOf: the item for value, sticking to current near a boundary."""
+    if current is not None:
+        above = current == 0 or value >= knob_edge(current, count) - KNOB_HYSTERESIS
+        below = current == count - 1 or value < knob_edge(current + 1, count) + KNOB_HYSTERESIS
+        if above and below:
+            return current
+    item = 0
+    while item < count - 1 and value >= knob_edge(item + 1, count):
+        item += 1
+    return item
 
 
 class Event(ctypes.Structure):
@@ -175,8 +213,7 @@ class Device:
         tick = getattr(self, "knob_tick", None)
         step = 1 if value >= old else -1
         for point in range(int(old), int(value) + step, step):
-            if tick is None or not (tick * 1024 // 7 - 20 <= point < (tick + 1) * 1024 // 7 + 20):
-                tick = point * 7 // 1024
+            tick = knob_zone(point, 7, tick)
         self.knob_tick = tick
 
     def knob_raw(self, value, settle=True):
@@ -189,7 +226,7 @@ class Device:
 
     def knob_to_item(self, item, count, settle=True):
         """Centre of item (1-based) in a list of count items."""
-        self.knob_raw(int((item - 0.5) * 1024 / count), settle)
+        self.knob_raw(knob_centre(item - 1, count), settle)
 
     def knob_to_tick(self, tick, settle=True):
         self.knob_to_item(tick, 7, settle)

@@ -1,21 +1,21 @@
-"""Boot, menus, knob and Yes/No screens (Q9, Q10, Q25, Q27, Q33)."""
+"""Boot, menus, knob, Yes/No screens and the Music list (Q9, Q10, Q25, Q27, Q33, Q36)."""
 import unittest
 
 import random
 
 from base import *  # noqa: F403
-from device import ROOT, Device, key_voltage_mv
+from device import ROOT, Device, key_voltage_mv, knob_centre, knob_edge, load_song
 
 
 class Menus(MaestroTest):
     def test_boot_shows_menu_and_initialises_records(self):
         self.assertEqual(self.d.lcd(), ["MAESTRO     1/7", "Light only"])
         data = self.d.eeprom()
-        self.assertEqual(data[0], 0x43)
-        self.assertEqual(data[1:31], bytes(30))
+        self.assertEqual(data[0], RECORD_VERSION)
+        self.assertEqual(data[1:1 + 3 * (EAR_SLOT + 1)], bytes(3 * (EAR_SLOT + 1)))
 
     def test_all_seven_ticks_have_name_note_and_led(self):
-        names = ["Light only", "Sound only", "Light + sound", "Ear", "Free play", "Records", "Reset records"]
+        names = ["Light only", "Sound only", "Light + sound", "Ear", "Music", "Records", "Reset records"]
         for tick in list(range(2, 8)) + list(range(6, 0, -1)):   # one tick at a time, both ways
             start = self.d.now()
             self.d.knob_to_tick(tick)
@@ -30,19 +30,28 @@ class Menus(MaestroTest):
         self.assertEqual(self.d.lcd(1), "Light only")
         self.assertEqual(self.d.leds(), 1)
 
-    def test_real_pot_angles_reach_every_tick_with_noise(self):
-        # Ticks at -120..+120 degrees on an assumed 270 degree pot.
-        for tick, angle in enumerate(range(-120, 121, 40), 1):
-            value = 512 + angle * 1023 / 270
-            self.d.knob_raw(value)
-            for noise in (6, -6, 6, -6):
-                self.d.knob_raw(value + noise, settle=False)
-                self.d.run(100)
-                self.assertIn(f"{tick}/7", self.d.lcd(0), f"angle {angle}")
+    def test_every_mark_reaches_its_tick_with_noise(self):
+        # The knob may stop up to 15 counts either side of a mark's value in config.h, with
+        # 6 counts of noise, coming from either direction.
+        for offset in (-15, 0, 15):
+            for order in (1, -1):
+                for tick in list(range(1, 8))[::order]:
+                    value = min(1023, max(0, knob_centre(tick - 1, 7) + offset))
+                    self.d.knob_raw(value)
+                    for noise in (6, -6, 6, -6):
+                        self.d.knob_raw(min(1023, max(0, value + noise)), settle=False)
+                        self.d.run(100)
+                        self.assertIn(f"{tick}/7", self.d.lcd(0), f"tick {tick}, offset {offset}")
+
+    def test_both_ends_of_travel(self):
+        self.d.knob_raw(1023)
+        self.assertEqual(self.d.lcd(1), "Reset records")
+        self.d.knob_raw(0)
+        self.assertEqual(self.d.lcd(1), "Light only")
 
     def test_knob_boundary_does_not_flicker(self):
         self.d.knob_to_tick(3)
-        boundary = 3 * 1024 // 7
+        boundary = knob_edge(3, 7)
         self.d.knob_raw(boundary - 5)
         start = self.d.now()
         for noise in (10, -10) * 10:
@@ -52,11 +61,11 @@ class Menus(MaestroTest):
 
     def test_piece_list_and_back(self):
         self.choose(LIGHT)
-        for item, title in [(1, "Fur Elise"), (2, "Ode to Joy"), (3, "Turkish March")]:
-            self.d.knob_to_item(item, 4)
-            self.assertEqual(self.d.lcd(1), title)
+        for item in sorted(SONGS):
+            self.d.knob_to_item(item, PIECE_ITEMS)
+            self.assertEqual(self.d.lcd(1), load_song(SONGS[item])["title"])
             self.assertEqual(self.d.leds(), 1 << (item - 1))
-        self.d.knob_to_item(4, 4)
+        self.d.knob_to_item(PIECE_ITEMS, PIECE_ITEMS)
         self.assertEqual(self.d.lcd(1), "Back")
         self.assertEqual(self.d.leds(), RED)
         self.d.tap(5)
@@ -118,8 +127,8 @@ class Menus(MaestroTest):
         self.d.wait_lcd("MAESTRO", timeout=3000)
 
     def test_free_play_notes_and_exit_without_quit_screen(self):
-        self.choose(FREE)
-        self.d.wait_lcd("Free play")
+        open_free_play(self.d)
+        self.d.wait_lcd("Press the keys")
         for key, name in enumerate(["Do", "Re", "Mi", "Fa", "Sol", "La", "Si", "Do'"], 1):
             self.d.press(key)
             self.d.run(60)
@@ -131,7 +140,7 @@ class Menus(MaestroTest):
             self.assertEqual(self.d.leds(), 0)
             self.assertEqual(self.d.tone(), 0)
         self.d.nudge()
-        self.assertIn("MAESTRO", self.d.lcd(0))
+        self.assertIn("Music", self.d.lcd(0))      # Q36: back to the Music list
 
     def test_idle_screen_after_a_minute_silent_and_wake_does_not_select(self):
         self.d.knob_to_tick(EAR)
@@ -156,21 +165,23 @@ class Menus(MaestroTest):
 
     def test_records_pages(self):
         data = bytearray(self.d.eeprom())
-        data[1:4] = bytes([0xD2, 0x04, 5])    # Light, Elise: 1234
-        data[10:13] = bytes([0xD4, 0x03, 4])  # Sound, Elise: 980
-        data[19:22] = bytes([0xE6, 0x05, 6])  # Both, Elise: 1510
-        data[28:31] = bytes([120, 0, 3])      # Ear
+        def put(index, value):
+            data[1 + 3 * index:4 + 3 * index] = bytes(value)
+        put(slot(LIGHT, ELISE), [0xD2, 0x04, 5])   # 1234
+        put(slot(SOUND, ELISE), [0xD4, 0x03, 4])   # 980
+        put(slot(BOTH, ELISE), [0xE6, 0x05, 6])    # 1510
+        put(EAR_SLOT, [120, 0, 3])
         self.d = Device(eeprom=bytes(data))
         self.d.run(900)
         self.choose(RECORDS)
-        self.d.knob_to_item(1, 5)
+        self.d.knob_to_item(1, RECORD_ITEMS)
         self.d.wait_lcd("pts")
         self.assertEqual(self.d.lcd(), ["ELISE pts L 1234", "S 980    B 1510"])
         self.d.run(2100)
         self.assertEqual(self.d.lcd(), ["ELISE lvl L 5", "S 4      B 6"])
-        self.d.knob_to_item(4, 5)
+        self.d.knob_to_item(RECORD_ITEMS - 1, RECORD_ITEMS)
         self.assertEqual(self.d.lcd(), ["EAR 120 pts", "Best level 3"])
-        self.d.knob_to_item(5, 5)
+        self.d.knob_to_item(RECORD_ITEMS, RECORD_ITEMS)
         self.assertEqual(self.d.lcd(1), "Back")
         self.d.tap(1)
         self.assertIn("MAESTRO", self.d.lcd(0))
@@ -181,7 +192,7 @@ class Menus(MaestroTest):
         self.d = Device(eeprom=bytes(data))
         self.d.run(900)
         self.assertEqual(self.record(0), (0, 0))
-        data[0:4] = bytes([0x43, 50, 0, 1])
+        data[0:4] = bytes([RECORD_VERSION, 50, 0, 1])
         self.d = Device(eeprom=bytes(data))
         self.d.run(900)
         self.assertEqual(self.record(0), (50, 1))
@@ -192,8 +203,8 @@ class Keys(MaestroTest):
 
     def setUp(self):
         super().setUp()
-        self.choose(FREE)
-        self.d.wait_lcd("Free play")
+        open_free_play(self.d)
+        self.d.wait_lcd("Press the keys")
 
     def test_all_keys_decode_through_the_real_ladder_voltages(self):
         for key in range(1, 9):
@@ -271,8 +282,8 @@ class LadderTolerance(unittest.TestCase):
 
 class Noise(MaestroTest):
     def test_noisy_a0_within_margin_still_reads_one_key(self):
-        self.choose(FREE)
-        self.d.wait_lcd("Free play")
+        open_free_play(self.d)
+        self.d.wait_lcd("Press the keys")
         rng = random.Random(2)
         for key in range(1, 9):
             start = self.d.now()
@@ -298,6 +309,92 @@ class HardwareTest(unittest.TestCase):
         self.assertEqual(d.leds(), 4)
         self.assertIn("Mi", d.lcd(0))
         self.assertIn("tick=4", d.lcd(1))
+
+
+def contains(big, small):
+    """True if small appears in big as one unbroken run."""
+    return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
+
+
+class Music(MaestroTest):
+    """Q36: tick 5 opens the Music list, which plays whole songs on request."""
+
+    def open_music(self, item=None):
+        self.choose(MUSIC)
+        self.d.wait_lcd("Music")
+        if item is not None:
+            self.d.knob_to_item(item, MUSIC_ITEMS)
+
+    def test_list_has_free_play_every_song_and_back(self):
+        self.open_music()
+        titles = [load_song(SONGS[piece])["title"] for piece in sorted(SONGS)]
+        for item, name in enumerate(["Free play"] + titles + ["Back"], 1):
+            self.d.knob_to_item(item, MUSIC_ITEMS)
+            self.assertEqual(self.d.lcd(), [f"Music       {item}/{MUSIC_ITEMS}", name])
+
+    def test_back_returns_to_the_main_menu(self):
+        self.open_music(MUSIC_ITEMS)
+        self.d.tap(1)
+        self.d.wait_lcd("MAESTRO")
+
+    def test_every_song_plays_in_full_with_lights_and_sound(self):
+        for piece in sorted(SONGS):
+            with self.subTest(song=SONGS[piece]):
+                song = load_song(SONGS[piece])
+                keys = [key + 1 for key, _ in song["notes"]]
+                self.open_music(piece + 1)
+                start = self.d.now()
+                self.d.tap(1)
+                self.d.wait_lcd(f"1/{len(keys)}")
+                self.assertEqual(self.d.lcd(0), song["title"])
+                self.d.wait_lcd("Music", row=0, timeout=180000)
+                played = [hz_to_key(value) for _, value in self.d.tones_since(start) if value]
+                self.assertTrue(contains(played, keys), played)
+                lit = [mask.bit_length() for _, mask in self.d.leds_since(start)
+                       if mask and mask & (mask - 1) == 0]
+                self.assertTrue(contains(lit, keys), lit)
+                self.d.knob_to_item(MUSIC_ITEMS, MUSIC_ITEMS)
+                self.d.tap(1)
+                self.d.wait_lcd("MAESTRO")
+
+    def test_song_keeps_its_tempo(self):
+        song = load_song(SONGS[ELISE])
+        self.open_music(ELISE + 1)
+        start = self.d.now()
+        self.d.tap(1)
+        self.d.wait_lcd("Music", row=0, timeout=120000)
+        notes = [when for when, value in self.d.tones_since(start)
+                 if value and hz_to_key(value) and when > start + 400]
+        written = sum(length for _, length in song["notes"][:-1]) * song["sixteenth_ms"]
+        first, last = notes[0], notes[len(song["notes"]) - 1]
+        self.assertAlmostEqual(last - first, written, delta=50)
+
+    def test_a_key_stops_the_song(self):
+        self.open_music(ODE + 1)
+        self.d.tap(1)
+        self.d.wait_lcd("3/")
+        self.d.tap(5)
+        self.d.wait_lcd("Music", row=0, timeout=500)
+        self.d.run(1000)        # the stop cue and the list item's note
+        start = self.d.now()
+        self.d.run(3000)
+        self.assertEqual([v for _, v in self.d.tones_since(start) if v], [])
+
+    def test_a_knob_turn_stops_the_song(self):
+        self.open_music(ODE + 1)
+        self.d.tap(1)
+        self.d.wait_lcd("3/")
+        self.d.nudge()
+        self.d.wait_lcd("Music", row=0, timeout=500)
+        start = self.d.now()
+        self.d.run(3000)
+        self.assertEqual([v for _, v in self.d.tones_since(start) if v], [])
+
+    def test_free_play_returns_to_the_list(self):
+        open_free_play(self.d)
+        self.d.wait_lcd("Press the keys")
+        self.d.nudge()
+        self.d.wait_lcd("Music", row=0, timeout=500)
 
 
 class Power(unittest.TestCase):

@@ -16,7 +16,7 @@ class FullGames(MaestroTest):
                 self.d.wait_lcd(f"L{level + 1}/{levels}", timeout=4000)
         return song, total
 
-    def check_win(self, tick, piece, slot, sound, light):
+    def check_win(self, tick, piece, sound, light):
         song = load_song(SONGS[piece])
         levels = len(song["cuts"])
         song, total = self.win(tick, piece, levels)
@@ -46,7 +46,7 @@ class FullGames(MaestroTest):
             wanted = [1 << (k - 1) for k in played]
             self.assertTrue(any(lit[i:i + len(wanted)] == wanted for i in range(len(lit))),
                             "whole piece not shown on the LEDs")
-        self.assertEqual(self.record(slot), (total, levels))
+        self.assertEqual(self.record(slot(tick, piece)), (total, levels))
         self.assertEqual(self.d.lcd(1), f"L{levels}  {total} pts")
         self.d.run(5000)
         # Enough stack left: RAM above the static data must never be reached.
@@ -55,16 +55,22 @@ class FullGames(MaestroTest):
         self.assertIn("Piece", self.d.lcd(0))
 
     def test_win_elise_light_and_sound(self):
-        self.check_win(BOTH, ELISE, 6, True, True)
+        self.check_win(BOTH, ELISE, True, True)
 
     def test_win_turkish_light_only(self):
-        self.check_win(LIGHT, TURKISH, 2, False, True)
+        self.check_win(LIGHT, TURKISH, False, True)
 
     def test_win_elise_sound_only(self):
-        self.check_win(SOUND, ELISE, 3, True, False)
+        self.check_win(SOUND, ELISE, True, False)
 
     def test_win_ode_sound_only(self):
-        self.check_win(SOUND, ODE, 4, True, False)
+        self.check_win(SOUND, ODE, True, False)
+
+    def test_win_jingle_bells_light_and_sound(self):
+        self.check_win(BOTH, piece_named("jingle"), True, True)
+
+    def test_win_happy_birthday_sound_only(self):
+        self.check_win(SOUND, piece_named("birthday"), True, False)
 
     def test_easy_win_adds_no_bonus_and_no_record(self):
         song = self.start_game(BOTH, ELISE, easy=True)
@@ -76,7 +82,7 @@ class FullGames(MaestroTest):
                 self.d.wait_lcd(f"L{level + 1}/8", timeout=4000)
         self.d.wait_lcd("You win!", timeout=5000)
         self.d.wait_for(lambda: f"{total} pts" in self.d.lcd(1), timeout=30000, what="result")
-        self.assertEqual(self.record(6), (0, 0))
+        self.assertEqual(self.record(slot(BOTH, ELISE)), (0, 0))
 
     def test_key_skips_the_win_playback(self):
         song = load_song("elise")

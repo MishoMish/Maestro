@@ -4,7 +4,7 @@ The record of what has been decided about the software and game logic, and what 
 Hardware, pins and the case are described in [HANDOFF_FOR_SOFTWARE_AGENT.md](HANDOFF_FOR_SOFTWARE_AGENT.md).
 If the two files disagree about the software, this one wins. Section 5 lists the known corrections to the handoff.
 
-**Last updated:** 2026-11-07
+**Last updated:** 2026-11-11
 
 ## How to keep this file (AI agents: this applies to you)
 
@@ -31,7 +31,7 @@ If the two files disagree about the software, this one wins. Section 5 lists the
 | Q7 | Rhythm | Notes are judged strictly. Rhythm is judged too, at **low priority**: if the playing stops sounding like the song, the attempt is marked as bad. | Replaces the recommendation to judge note order only. The rule is in Q12 and the consequence in Q13. |
 | Q8 | Channels in each mode | See the table below. Separation is strict: the piezo is **silent** throughout Light only games, and the key LEDs are **dark** throughout Sound only games. Menus always use every channel. | Keeps the comparison between visual and audio memory fair. |
 | Q9 | Navigation rules | Lists end with a Back item. Yes/No screens open on No (red: До, До'). Each knob tick switches between No and Yes (green: Ми, Си), and each choice also has its own tone and LCD text. Turning the knob one tick during a game pauses and opens "Quit?". No resumes by replaying the fragment, with no life lost. | |
-| Q10 | The 7 knob ticks | 1 Light only, 2 Sound only, 3 Light + sound, 4 Ear, 5 Free play, 6 Records, 7 Reset records. Moving to tick *n* plays note *n* and lights key *n*. | Free play was not in the proposal. |
+| Q10 | The 7 knob ticks | 1 Light only, 2 Sound only, 3 Light + sound, 4 Ear, 5 Music, 6 Records, 7 Reset records. Moving to tick *n* plays note *n* and lights key *n*. | Free play was not in the proposal. Tick 5 was Free play until Q36 made it Music, with Free play inside it. |
 | Q11 | Easy mode | Chosen on an "Easy?" Yes/No screen after picking a piece. No life limit, shows `EASY` in place of lives, saves no records. Ends when the piece is finished or the player quits. | |
 | Q12 | Measuring rhythm | Compare the time between key presses with the written gap, at the piece's real tempo, so speed counts too. A gap is bad if it is under half or over double the written length. Only the press counts, not how long the key is held. Tempos are set slowly enough for beginners. | |
 | Q13 | Result of bad rhythm | Normal: if more than a third of the gaps are bad, a distinct rhythm signal plays (yellow LEDs: Ре, Ла) and the level is retried with no life lost. Easy: it only affects the score, so a player never gets stuck. | |
@@ -57,6 +57,10 @@ If the two files disagree about the software, this one wins. Section 5 lists the
 | Q33 | Leaving Free play | Turning the knob one tick leaves Free play at once, with no "Quit?" screen, because there is nothing to lose. | |
 | Q34 | Easy in Ear mode | Ear has no piece list, so the "Easy?" screen appears right after choosing Ear. | |
 | Q35 | "Quit?" screen in strict modes | The pause screen counts as a menu, so it uses every channel (Q8), even in Light only and Sound only games. Play resumes in strict mode after No. | |
+| Q37 | Copyrighted songs | Kept on the laptop only, outside git, in `tools/songs/private/`. Their firmware data goes in `code/src/melodies_private.h`, which git also ignores, so the tracked `melodies_data.h` never contains them. The device gets every song. The simulator tests build without the private songs. | Михаил, 2026-11-11: "Keep them on the laptop and outside of git in another subfolder for copyrighted songs", for *Sirtaki* and *Sen Trope*. |
+| Q39 | Song list | Five songs, all public domain, in `tools/songs/`: *Für Elise*, *Ode to Joy*, *Turkish March*, *Jingle Bells* (the chorus twice, in C) and *Happy Birthday* (in F). *Sirtaki* and the *Sen Trope* draft were removed. *Happy Birthday* needs one B-flat, which is played as La (A), the nearest note in the key. | Михаил, 2026-11-11, after hearing the drafts: "remove sirtaki and sen trope, add jingle bells and happy birthday", picked from the agent's list of famous public-domain tunes with free sheet music. The B-flat change is the agent's choice. Both new songs need approval by ear (Q15). |
+| Q38 | Songs from recordings | A script makes a draft song file from an MP3: `./maestro from-audio`, in `tools/audio_to_song.py`. It writes to `tools/songs/private/` unless asked otherwise, and the student checks and fixes the draft by ear. | Михаил, 2026-11-11: "i want to create such file from mp3, create a script". The details are the agent's choices, in section 3. |
+| Q36 | Playing a whole song on request | Tick 5 becomes **Music**: a list of Free play, every song, then Back. Picking a song makes the device play the whole piece by itself, with lights and sound. Any key or a knob turn stops it and returns to the list, and so does leaving Free play. | Михаил asked on 2026-11-11 for "the full song played by the robot itself". Of three options, Михаил chose to put it inside Free play, which keeps the 7 printed ticks on the panel. **Interpretation:** the name "Music" and returning to the list come from that option's preview, which Михаил accepted. |
 
 ### Q8: what each mode may use during play
 
@@ -72,7 +76,8 @@ If the two files disagree about the software, this one wins. Section 5 lists the
 No design questions are open. The students confirmed the design ("You can start cooking") on 2026-11-07.
 
 - **Song approval (Q15):** Михаил approved the songs by ear on 2026-11-07. *Turkish March* still needs checking by someone who knows the tune, because Михаил said they may not know it. No song has been checked against a score.
-- **Possible 4th song:** Михаил asked for Azis's "Sen Trope". The agent does not reliably know its notes and did not invent any. Waiting for a student to choose a way forward. This repo is public, so a transcription of that song should not be pushed without thinking about copyright.
+- **Jingle Bells and Happy Birthday (Q39):** drafted from memory. Waiting for approval by ear (`./maestro listen jingle`, `./maestro listen birthday`), and ideally a check against a score.
+- **Private songs (Q37):** the folder works but is empty. *Sirtaki* and *Sen Trope* were tried and removed (Q39).
 - **Agent's implementation choices:** see below. A student can overrule any of them.
 
 ## 3. Implementation choices made by the agent
@@ -93,14 +98,17 @@ The students asked the agent to iterate to a finished product, so these small de
 | New record | Judged on points only; the level is stored as its own best. | A single clear rule. |
 | Light only ending | New-record fanfare is LED only; sad or happy cue is audible (Q29); no level beeps. | Q20 limits beeps and fanfare to games that use sound. |
 | Quit or abandon | Partial Ear points are also saved. | Points earned should not be lost. |
-| Idle | Also applies after 60 s on the result, Free play and "Quit?" screens. | A forgotten device should not stay on those screens. |
+| Idle | Also applies after 60 s on the result, Music, Free play and "Quit?" screens, but never while a song plays (Q36). | A forgotten device should not stay on those screens, and a song should not be cut off. |
+| Audio script (Q38) | Uses librosa through `uv`, declared inside the script, so nothing is installed system-wide and the song tools stay standard-library only. Steps: pull the voice out of the backing (REPET-SIM), track pitch (pYIN), split notes at pitch changes and new sounds, choose a sixteenth-note grid from the gaps between notes, measure each gap on its own, shift to the most white keys, and cut levels after long notes. Default: at most 60 notes. | No ffmpeg, numpy or pip on Михаил's laptop, but `uv` was. Measuring gap by gap stops a slightly wrong tempo from building up. |
+| Song playback (Q36) | The LCD shows the song's title, and the current note's name with its position, such as `Mi   12/62`. The song plays at the game's tempo, notes sound for 85% of their length (Q22), and the happy cue plays when it ends. | Matches how the game plays a piece, so the song sounds the same in both. |
+| Knob zones (Q25) | The list items are centred evenly between A1 at the first and last printed tick marks (`KNOB_FIRST_MARK` and `KNOB_LAST_MARK` in `config.h`), and the first and last items take the rest of the travel. Set to 0 and 737 from the built device (see Findings). Hysteresis stays at 20 counts. | Михаил reported on 2026-11-11 that the knob only reached tick 6. The marks span 240°, but the even split of 0–1023 put tick 7's zone at 878–1023, the last sixth of the pot's travel. Q25 asks for this kind of adjustment after measuring. |
 
 ## Status and hardware checks
 
 - **Milestones 0–7:** all built. See [README.md](README.md) for how to use everything and [NEXT_STEPS.md](NEXT_STEPS.md) for what remains.
 - **Tools:** `./maestro` does everything, with matching VS Code tasks. Added at the students' request to make uploading and song changes as easy as possible.
 - **Build guide:** `docs/index.html`, generated by `tools/guide/build_guide.py`, for publishing online. No real photos yet; the students can add some once it is built.
-- **Tests:** 93 of 93 passed on 2026-11-07, running the real firmware on a simulated ATmega328P, including whole-piece wins. Build size: 46% of flash, 23% of static RAM.
+- **Tests:** 109 of 109 passed on 2026-11-11 (93 of 93 on 2026-11-07), running the real firmware on a simulated ATmega328P, including whole-piece wins. Build size: 46% of flash, 23% of static RAM.
 - **Tested on a real Uno R3 with nothing wired (2026-11-07):** see "Findings". How it sounds, the real wiring, switches and knob, the LCD, LEDs and the power bank are all unverified.
 - **Students to do on hardware:** follow the checklist in `code/README.md`: A0 at all 8 keys, A1 at all 7 ticks (Q24, Q25), and the 10-minute power-bank test (Q26).
 - **Михаил's machine:** `./maestro fix-permissions` has been run. Logging out and in finishes it, and until then `./maestro` works around it.
@@ -112,15 +120,19 @@ The students asked the agent to iterate to a finished product, so these small de
 | --- | --- | --- | --- |
 | Q3 | A one-tick knob turn during a game exits at once. | Q9: the turn opens a "Quit?" screen. | The knob now also chooses Yes or No. |
 | Q3 | Keys 1–3 start a piece directly. | Q9: every list item is chosen with the knob. | The students asked for selection with the knob. |
+| Q10 | Tick 5 opens Free play directly. | Q36: tick 5 opens the Music list, whose first item is Free play. | Whole songs on request needed a place, and the panel has only 7 printed ticks. |
 | Q7 | Judge note order only. | Q7 as decided above. | The students want rhythm to matter, at low priority. |
 
 ## 5. Findings and corrections to the handoff
 
 | Finding | How it was checked |
 | --- | --- |
+| **The audio script recovers clean melodies exactly.** From the square-wave previews of all 3 songs, and from *Ode to Joy* synthesised 3 semitones higher, it gave back every note and every pitch, with no start-time error at the real tempo. *Ode to Joy* came back on a grid twice as coarse, which plays identically. On a 40 s section of the *Sen Trope* video, with singing and a band, it made a valid 60-note draft in about 50 s. How close that draft is can only be judged by ear. | Run on Михаил's laptop, 2026-11-11, comparing the output with the song files. |
+| **Private songs reach the device but never git or the tests (Q37).** With a temporary 4th song in `tools/songs/private/`, the device build had 4 songs: in the Music list, piece lists and Records, playable, with the record storage re-keyed (version byte 0x44). The `sim` build had 3, and `git status` showed both the folder and `melodies_private.h` as ignored. | Built and run on the simulated Uno, 2026-11-11. The test song was then removed. |
+| **The wired keys and knob read as designed.** A0 per key: 1023, 878–879, 743, 613–614, 488, 366–367, 246–247, 124, all within 2 of the expected values. With no key pressed, A0 read exactly 0. A1 covered 0–1023 and reached ticks 1 to 7. Before the Uno's A0 wire was reconnected, A0 floated near the knob's reading (about 886, decoded as Ре), which matches the first row of the build guide's troubleshooting table. **The LCD showed only a row of blocks,** so it was not yet working. | Measured with `./maestro hwtest` on Михаил's wired device, 2026-11-11. The LCD was reported by Михаил. |
 | **Two keys cannot be detected reliably, so a two-key gesture cannot be used.** Two pressed keys short part of the ladder and can read as a valid third key. Ми + Сол reads about 682, which decodes as Фа. До + any other key reads 1023, which is just До. | Calculated from the ladder design, not yet measured on hardware. |
 | **The 10 kΩ pull-down leaves enough margin for decoding keys.** It shifts a reading by about 25 counts at most, leaving at least 38 of the ±64 window. With random ±5% resistors, every key still decoded correctly across 20,000 sets, with at least 21 counts to spare. Expected A0 values: 1023, 878, 742, 614, 489, 368, 247, 125. | Calculated and simulated, not yet measured on hardware. This corrects an earlier figure of 21 counts. |
-| **The knob's total travel is not known.** The case only fixes the ticks at −120° to +120°. If the pot turns 270°, 7 even zones are about 38° each, close to the 40° tick spacing. | Ticks checked in `maestro.scad`; the 270° is an assumption. Measure A1 at each tick. |
+| **On the built device the knob only turns from A1 = 0 to about 750, so an even split of 0–1023 never reached tick 7.** It rests at 737 at the top, with readings jumping between 700 and 754 as if pushed against a stop. In the first wiring test the same pot reached 1023, so something now stops it about 70% of the way round, perhaps the case or the knob cap. The zones now run from 0 to 737 (see section 3). | Reported by Михаил (menu stopped at 6) and measured with `./maestro hwtest`, 2026-11-11. Where the pointer sits against each printed mark is not yet checked. |
 | **The real Uno passes the on-chip self-test: 100 of 100.** `./maestro selftest` runs the real game on the board's own processor with a scripted player. It checked all 15 output pins, ADC, EEPROM, every note's frequency on D8, a real watchdog reset with records surviving, every mode, lives, Easy, rhythm, replay, pause, Ear, records, idle, and whole-piece wins of all 3 pieces. Measured on this chip: supply about 5.26 V, prompt note 510 ms (85% of 600), replay at 8000 ms, 904 bytes of RAM never touched, slowest loop pass 14.6 ms, whole pieces 117, 127 and 505 s. | Measured on the real board with nothing wired, 2026-11-07. Key and knob values were scripted from the guide, so the wiring is still untested. |
 | **The simulator is wired from the build guide.** All 107 tests run on a device whose LEDs, LCD, piezo, knob and key voltages come from `tools/guide/wiring.py`. Deliberately wrong wiring (swapped LCD wires, swapped LEDs, piezo or knob on the wrong pin, a broken ladder link, no GND link) breaks the simulated device, so the guide is really being tested. | 107 of 107 passed, 2026-11-07. |
 | **The real Uno accepts and runs the firmware.** Genuine Uno R3 detected on `/dev/ttyACM0` (USB ID 2341:0043). `./maestro upload` and `hwtest` wrote and verified flash, and the serial debug output worked. The debug game reached the main menu at 655 ms, matching the 630 ms boot cue. The game's first start wrote version byte 0x43 and 30 zero bytes to the real EEPROM. | Measured on the real board with nothing wired, 2026-11-07. |
@@ -134,7 +146,7 @@ The students asked the agent to iterate to a finished product, so these small de
 | **The hardware test sketch is at** `print/maestro_case/maestro_hw_test/maestro_hw_test.ino`, not `maestro_hw_test/` as the handoff says. | Checked in the repo. |
 | ***Ode to Joy* may not fit as written, contrary to the handoff.** Its middle section normally drops to a low G3, below the keyboard. See Q15. | From memory; confirm against a score. |
 | ***Für Elise* can keep its half-step trill on white keys.** See `tools/songs/1_elise.txt` and Q15. | Draft from memory; check it by ear. |
-| **All three songs are drafted from memory:** *Für Elise* 33 notes, 8 levels; *Ode to Joy* 62 notes, 12 levels; *Turkish March* 38 notes, 8 levels. | Counts from the script. The notes need checking by ear and against a score. |
+| **All five songs are drafted from memory:** *Für Elise* 33 notes, 8 levels; *Ode to Joy* 62 notes, 12 levels; *Turkish March* 38 notes, 8 levels; *Jingle Bells* 51 notes, 11 levels, 32 s; *Happy Birthday* 25 notes, 8 levels, 21 s. | Counts from the script. The notes need checking by ear and against a score. |
 | **Adding or removing a song clears all records,** because the layout and version byte change. Adding a 4th song worked on the simulated Uno: it appeared in the piece list, played, and saved to its own record slot. | Simulated with a temporary song on 2026-11-07. |
 | **A fast knob turn passes through the ticks in between,** so it plays each one's cue on the way. It always ends on the right item. | Simulated. |
 | The melody script can run on Михаил's machine: Python 3.12.3 with the standard `wave` module. | Checked on 2026-11-07. |

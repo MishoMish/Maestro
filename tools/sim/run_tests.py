@@ -29,7 +29,7 @@ def main():
     if not (HERE / ".deps" / "libharness.so").exists():
         subprocess.check_call([str(HERE / "setup.sh")])
     subprocess.check_call([sys.executable, str(ROOT / "tools" / "make_songs.py")], stdout=subprocess.DEVNULL)
-    subprocess.check_call(["pio", "run", "-d", str(ROOT / "code"), "-e", "uno", "-e", "debug", "-e", "hwtest", "-e", "selftest", "-e", "selftest_short"],
+    subprocess.check_call(["pio", "run", "-d", str(ROOT / "code"), "-e", "uno", "-e", "sim", "-e", "debug", "-e", "hwtest", "-e", "selftest", "-e", "selftest_short"],
                           stdout=subprocess.DEVNULL)
 
     sys.path.insert(0, str(HERE))

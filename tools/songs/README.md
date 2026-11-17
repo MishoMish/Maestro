@@ -22,6 +22,33 @@ Mi/4 Mi/4 Fa/4 Sol/4 |
 Sol/4 Fa/4 Mi/4 Re/4 |
 ```
 
+## Copyrighted songs: keep them off GitHub
+
+Put a song in **`tools/songs/private/`** instead of here, and it stays on this computer only. Git ignores that folder and the data made from it (`code/src/melodies_private.h`), so nothing about the song is ever pushed. Use it for any song that is still under copyright.
+
+- Private songs work like the others: same format, same checks, and `./maestro listen` and `./maestro upload` include them.
+- On the device they come after the public songs, in name order, in the piece lists, Records and Music.
+- The 7-song limit counts both folders together.
+- A copy of the project on another computer won't have them. Copy the folder across yourself if you need to.
+- The simulator tests ignore them, so they never break `./maestro test`.
+
+## Making a song from a recording
+
+```
+./maestro from-audio ~/Downloads/song.mp3 --start 42 --end 70 --title "Sen Trope"
+```
+
+This listens to the recording, follows the main tune (usually the voice) and writes a song file in `tools/songs/private/`, so it stays off GitHub. It also makes two previews to compare: `tools/preview/<name>.wav` (the song as the device will play it) and `<name>_source.wav` (that part of the recording).
+
+**The result is a draft.** Picking one tune out of a whole band is never exact, so expect some wrong or missing notes. Listen, compare, and fix the file by hand.
+
+- **Choose a section** of about 15–40 s with `--start` and `--end`, in seconds: the chorus or the catchiest part. It's quicker, and the tune is clearer.
+- **It fits the tune to the keys** by moving it up or down until the most notes land on white keys. Notes that still don't fit move by an octave or to the nearest white key, and the file says how many.
+- **It slows the song down** if any two notes come closer than 200 ms. If that would mean less than half speed, the fastest notes are merged instead.
+- **It keeps at most 60 notes** (`--max-notes`) and splits them into 8–12 levels at the ends of long notes.
+- **If it goes wrong:** give the real speed with `--tempo 120`; use `--no-separate` for a solo instrument with no singing; lower `--min-note 80` if quick notes go missing.
+- **The first run** downloads its audio libraries through `uv` (a few hundred MB, kept outside the project). `--public` writes to `tools/songs/` instead, for songs free of copyright. Run `./maestro from-audio --help` for every option.
+
 ## Notes
 
 A note is a key name, then `/`, then its length: `Mi/4`.

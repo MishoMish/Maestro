@@ -15,7 +15,8 @@ Work from top to bottom and tick things off. Skip anything you've already done, 
 
 The songs were written from memory, so they may have wrong notes.
 
-- [x] Listen to all three with `./maestro listen` (approved by Михаил).
+- [x] Listen to *Für Elise*, *Ode to Joy* and *Turkish March* with `./maestro listen` (approved by Михаил).
+- [ ] Listen to *Jingle Bells* and *Happy Birthday*: `./maestro listen jingle`, `./maestro listen birthday`.
 - [ ] Have someone who knows *Turkish March* listen to it, or compare it with a recording of Mozart's "Rondo alla Turca".
 - [ ] Check the songs against a score, especially *Turkish March*, and *Ode to Joy*'s middle section.
 - [ ] Fix anything wrong, using [the song guide](tools/songs/README.md).
@@ -38,9 +39,9 @@ Follow [the build guide](docs/index.html), which has a diagram for every step. T
 - [ ] Run `./maestro hwtest`. Every LED should light once, in key order.
 - [ ] Adjust the LCD contrast pot until text is visible.
 - [ ] Press each key: it should light its own LED and play its own note.
-- [ ] Note the `A0` value for all 8 keys. Expected: 1023, 878, 742, 614, 489, 368, 247, 125, within about 30.
-- [ ] Turn the knob to all 7 ticks: `tick=` should show 1 to 7, in order. If it runs backwards, set `KNOB_REVERSED` in [config.h](code/src/config.h).
-- [ ] Add the measured values to "Findings" in [DECISIONS.md](DECISIONS.md).
+- [x] Note the `A0` value for all 8 keys. Expected: 1023, 878, 742, 614, 489, 368, 247, 125, within about 30 (all within 2 on 2026-11-11).
+- [x] Turn the knob to all 7 ticks: `tick=` should show 1 to 7, in order. If it runs backwards, set `KNOB_REVERSED` in [config.h](code/src/config.h). (All 7 reached on 2026-11-11; check that tick 7 is the clockwise end.)
+- [x] Add the measured values to "Findings" in [DECISIONS.md](DECISIONS.md).
 
 ## 6. Assemble
 
@@ -54,7 +55,8 @@ Run `./maestro upload`. These are what the simulator can't check:
 - [ ] **Sound:** is the piezo loud enough, and do the happy and sad cues sound right?
 - [ ] **Light:** are the LEDs bright enough through the keys, with no glow into the next key?
 - [ ] **Keys:** does every press count, with no double presses?
-- [ ] **Knob:** does each tick mark line up with its menu item?
+- [ ] **Knob:** does each tick mark line up with its menu item, including tick 7? If not, run `./maestro hwtest`, note `knob=` on the first and last marks, and put them in `KNOB_FIRST_MARK` and `KNOB_LAST_MARK` in [config.h](code/src/config.h).
+- [ ] **Music (tick 5):** does each song play in full, and does a key press or a knob turn stop it?
 - [ ] **LCD:** is it readable at the panel's angle?
 - [ ] **Light only:** silent during play, in a full game?
 - [ ] **Sound only:** can you play with your eyes closed, and are the LEDs dark?

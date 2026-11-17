@@ -28,6 +28,12 @@ static const bool KNOB_REVERSED = false;
 static const uint8_t KNOB_SCAN_MS = 20;
 static const uint8_t KNOB_HYSTERESIS = 20;
 static const uint8_t KNOB_TICKS = 7;
+// A1 with the knob on the panel's first and last tick marks. The marks span 240 degrees of
+// the pot's travel, so list items are centred between these two values and the end items take
+// the rest of the travel. Measured on the built device on 2026-11-11: the knob turns from 0 to
+// about 740 and rests at 737 at the top.
+static const uint16_t KNOB_FIRST_MARK = 0;
+static const uint16_t KNOB_LAST_MARK = 737;
 
 // --- Game rules ---
 static const uint8_t START_LIVES = 3;           // Q5

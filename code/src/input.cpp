@@ -31,14 +31,28 @@ static uint16_t readKnobRaw() {
   return KNOB_REVERSED ? 1023 - value : value;
 }
 
-// Zone of value among count equal zones, sticking to current near a boundary.
+// Lower edge of item in a list of count items: halfway between its centre and the one before.
+static int16_t edgeOf(uint8_t item, uint8_t count) {
+  int32_t span = (int32_t)KNOB_LAST_MARK - KNOB_FIRST_MARK;
+  return KNOB_FIRST_MARK + ((int32_t)item * 2 - 1) * span / ((int32_t)(count - 1) * 2);
+}
+
+uint16_t knobCentre(uint8_t item, uint8_t count) {
+  if (count < 2) return 512;
+  return KNOB_FIRST_MARK + (uint32_t)item * (KNOB_LAST_MARK - KNOB_FIRST_MARK) / (count - 1);
+}
+
+// Item of value in a list of count items, sticking to current near a boundary.
 static uint8_t zoneOf(uint16_t value, uint8_t count, uint8_t current) {
+  if (count < 2) return 0;
   if (current < count) {
-    int16_t low = (uint32_t)current * 1024 / count;
-    int16_t high = (uint32_t)(current + 1) * 1024 / count;
-    if ((int16_t)value >= low - KNOB_HYSTERESIS && (int16_t)value < high + KNOB_HYSTERESIS) return current;
+    bool aboveLow = current == 0 || (int16_t)value >= edgeOf(current, count) - KNOB_HYSTERESIS;
+    bool belowHigh = current == count - 1 || (int16_t)value < edgeOf(current + 1, count) + KNOB_HYSTERESIS;
+    if (aboveLow && belowHigh) return current;
   }
-  return (uint32_t)value * count / 1024;
+  uint8_t item = 0;
+  while (item < count - 1 && (int16_t)value >= edgeOf(item + 1, count)) item++;
+  return item;
 }
 
 void inputBegin() {

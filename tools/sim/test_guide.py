@@ -55,8 +55,7 @@ class WrongWiringBreaksTheDevice(unittest.TestCase):
         return d
 
     def free_play(self, d):
-        d.knob_to_tick(FREE)
-        d.tap(1)
+        open_free_play(d)
         d.run(200)
 
     def test_correct_wiring_shows_the_menu(self):

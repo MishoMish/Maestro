@@ -44,8 +44,8 @@ class Channels(MaestroTest):
         ons = [mask for _, mask in self.d.leds_since(start) if mask]
         self.assertEqual(ons, [1 << (k - 1) for k in self.expected(song)])
 
-    def test_prompt_data_matches_song_file_for_all_three_pieces(self):
-        for piece in (ELISE, ODE, TURKISH):
+    def test_prompt_data_matches_song_file_for_every_piece(self):
+        for piece in sorted(SONGS):
             self.setUp()
             song = self.start_game(SOUND, piece)
             start = self.d.now()
@@ -166,7 +166,7 @@ class Easy(MaestroTest):
         song = self.start_game(BOTH, ODE, easy=True)
         self.play(song, 1)
         self.d.wait_lcd("L2/12")
-        self.assertEqual(self.record(2 * 3 + 1), (0, 0))
+        self.assertEqual(self.record(slot(BOTH, ODE)), (0, 0))
 
     def test_bad_rhythm_passes_with_fewer_points(self):
         song = self.start_game(BOTH, ODE, easy=True)
@@ -216,7 +216,7 @@ class Rhythm(MaestroTest):
 
     def test_human_timing_within_a_third_passes_in_every_piece(self):
         rng = random.Random(3)
-        for piece in (ELISE, ODE, TURKISH):
+        for piece in sorted(SONGS):
             self.setUp()
             song = self.start_game(BOTH, piece)
             notes = len(self.fragment(song, 1))
@@ -356,7 +356,7 @@ class Pause(MaestroTest):
         self.d.nudge()
         self.d.nudge()
         self.d.tap(1)
-        self.assertEqual(self.record(2 * 3 + 1), (55, 2))
+        self.assertEqual(self.record(slot(BOTH, ODE)), (55, 2))
 
     def test_keys_do_not_count_while_prompt_plays_or_while_held_past_it(self):
         song = self.start_game(BOTH, ODE)
@@ -386,22 +386,22 @@ class Results(MaestroTest):
         self.play(song, 1)
         self.d.wait_lcd("L2/12")
         self.assertIn("Pts 55", self.d.lcd(1))
-        self.assertEqual(self.record(2 * 3 + 1), (55, 2))
+        self.assertEqual(self.record(slot(BOTH, ODE)), (55, 2))
         self.play(song, 2)
         self.d.wait_lcd("L3/12")
         total = 55 + level_points(8)
         self.assertIn(f"Pts {total}", self.d.lcd(1))
-        self.assertEqual(self.record(2 * 3 + 1), (total, 3))
+        self.assertEqual(self.record(slot(BOTH, ODE)), (total, 3))
 
     def test_record_slot_is_per_mode_and_piece(self):
-        for tick, piece, slot in [(LIGHT, ELISE, 0), (SOUND, TURKISH, 5), (BOTH, ODE, 7)]:
+        for tick, piece in [(LIGHT, ELISE), (SOUND, TURKISH), (BOTH, ODE)]:
             self.setUp()
             song = self.start_game(tick, piece)
             self.play(song, 1)
             self.d.wait_for(lambda: "L2/" in self.d.lcd(0), timeout=3000, what="level 2")
             data = self.d.eeprom()
-            filled = [i for i in range(10) if data[1 + i * 3] or data[2 + i * 3]]
-            self.assertEqual(filled, [slot])
+            filled = [i for i in range(EAR_SLOT + 1) if data[1 + i * 3] or data[2 + i * 3]]
+            self.assertEqual(filled, [slot(tick, piece)])
 
     def test_record_survives_power_cycle_and_shows_on_page(self):
         song = self.start_game(SOUND, ODE)
@@ -411,22 +411,23 @@ class Results(MaestroTest):
         self.d = d
         d.run(900)
         d.wait_lcd("MAESTRO")
-        self.assertEqual(self.record(1 * 3 + 1), (55, 2))
+        self.assertEqual(self.record(slot(SOUND, ODE)), (55, 2))
         self.choose(RECORDS)
-        d.knob_to_item(2, 5)
+        d.knob_to_item(ODE, RECORD_ITEMS)
         d.wait_lcd("ODE")
         self.assertEqual(d.lcd(1), "S 55     B 0")
 
     def test_lower_score_does_not_overwrite_record(self):
         data = bytearray(self.d.eeprom())
-        data[1 + 7 * 3:4 + 7 * 3] = bytes([200, 0, 9])
+        at = 1 + 3 * slot(BOTH, ODE)
+        data[at:at + 3] = bytes([200, 0, 9])
         from device import Device
         self.d = Device(eeprom=bytes(data))
         self.d.run(900)
         song = self.start_game(BOTH, ODE)
         self.play(song, 1)
         self.d.wait_lcd("L2/12")
-        self.assertEqual(self.record(7), (200, 9))
+        self.assertEqual(self.record(slot(BOTH, ODE)), (200, 9))
 
     def test_game_over_beeps_once_per_level_and_fanfare_for_new_record(self):
         song = self.start_game(SOUND, ODE)

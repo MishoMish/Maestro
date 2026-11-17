@@ -169,8 +169,7 @@ def regenerate_songs():
     except make_songs.SongError as err:
         fail(f"A song has an error, so nothing was changed:\n{err}\nSong help: tools/songs/README.md")
         return None
-    make_songs.HEADER.parent.mkdir(parents=True, exist_ok=True)
-    make_songs.HEADER.write_text(make_songs.header_text(songs), encoding="utf-8")
+    make_songs.write_headers(songs)
     return songs
 
 
@@ -398,10 +397,21 @@ def cmd_test(args):
     return subprocess.call([sys.executable, str(ROOT / "tools" / "sim" / "run_tests.py")] + list(args))
 
 
+def cmd_from_audio(args):
+    """Makes a draft song from an MP3: from-audio song.mp3 --start 42 --end 70 --title "Name"."""
+    uv = shutil.which("uv") or (Path.home() / ".local/bin/uv")
+    if not Path(uv).exists():
+        return fail("This needs uv, which fetches the audio libraries. Install it with:\n"
+                    "  curl -LsSf https://astral.sh/uv/install.sh | sh")
+    if not args:
+        args = ["--help"]
+    return subprocess.call([str(uv), "run", "--quiet", str(ROOT / "tools" / "audio_to_song.py")] + list(args))
+
+
 COMMANDS = {
     "check": cmd_check, "fix-permissions": cmd_fix_permissions, "hwtest": cmd_hwtest, "upload": cmd_upload,
     "selftest": cmd_selftest, "songs": cmd_songs, "listen": cmd_listen, "build": cmd_build, "monitor": cmd_monitor,
-    "test": cmd_test,
+    "test": cmd_test, "from-audio": cmd_from_audio,
 }
 
 MENU = [

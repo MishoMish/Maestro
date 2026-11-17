@@ -83,7 +83,7 @@ class Ear(MaestroTest):
             self.d.run(100)
         self.d.wait_lcd("Do Mi Sol Do'", timeout=3000)
         self.d.wait_lcd("Ear L2", timeout=6000)
-        self.assertEqual(self.record(9), (50, 2))
+        self.assertEqual(self.record(EAR_SLOT), (50, 2))
 
     def test_all_eight_notes_by_level_six_and_it_keeps_going(self):
         self.start()
@@ -96,7 +96,7 @@ class Ear(MaestroTest):
             self.answer()
             self.d.run(100)
         self.d.wait_lcd("Ear L7", timeout=8000)
-        self.assertEqual(self.record(9), (300, 7))
+        self.assertEqual(self.record(EAR_SLOT), (300, 7))
 
     def test_three_wrong_answers_end_the_game_and_save_points(self):
         self.start()
@@ -107,7 +107,7 @@ class Ear(MaestroTest):
             self.d.run(100)
         self.d.wait_lcd("Game over", timeout=4000)
         self.d.wait_lcd("L1  10 pts", timeout=4000)
-        self.assertEqual(self.record(9), (10, 1))
+        self.assertEqual(self.record(EAR_SLOT), (10, 1))
         self.d.run(1500)
         self.d.tap(1)
         self.assertIn("MAESTRO", self.d.lcd(0))      # main menu after Ear (Q21)
@@ -118,7 +118,7 @@ class Ear(MaestroTest):
             self.answer(right=False)
             self.d.run(100)
         self.assertEqual(self.d.lcd(0), "Ear L1 EASY")
-        self.assertEqual(self.record(9), (0, 0))
+        self.assertEqual(self.record(EAR_SLOT), (0, 0))
 
     def test_idle_replays_the_question_with_same_note(self):
         self.start()

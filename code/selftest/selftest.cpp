@@ -19,10 +19,15 @@ void gameLoop();
 const char* lcdLine(uint8_t row);
 
 int selftestKeys = 0;
-int selftestKnob = 73;
+int selftestKnob = 0;     // tick 1
 
 // A0 per key, worked out from the guide's wiring. tools/sim/test_guide.py checks these.
 static const int KEY_A0[8] = {1023, 878, 742, 614, 489, 368, 247, 125};
+static const uint8_t MUSIC_ITEMS = SONG_COUNT + 2;   // Q36: Free play, every song, Back
+
+// Record slots (Q30): one per mode and piece, then Ear. Modes: 0 Light, 1 Sound, 2 Light + sound.
+static uint8_t slotOf(uint8_t mode, uint8_t piece) { return mode * SONG_COUNT + piece; }
+static const uint8_t EAR_SLOT = SONG_COUNT * 3;
 static const uint8_t PIN_ALL_OUT[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, A2, A3, A4};
 
 // EEPROM above the records: backup and progress across the watchdog reset.
@@ -142,7 +147,7 @@ static void tap(uint8_t key, uint16_t hold = 80, uint16_t after = 120) {
 }
 
 static void knobTo(uint8_t item, uint8_t count) {
-  selftestKnob = ((long)item * 2 + 1) * 1024 / (count * 2);
+  selftestKnob = knobCentre(item, count);
   runFor(300);
 }
 
@@ -267,7 +272,8 @@ static void testAdc() {
 
 static void testFlash() {
   section(F("Songs in flash"));
-  check(F("3 songs present"), SONG_COUNT == 3);
+  note(F("Songs"), SONG_COUNT);
+  check(F("1 to 7 songs present"), SONG_COUNT >= 1 && SONG_COUNT <= 7);
   bool ok = true;
   for (uint8_t piece = 0; piece < SONG_COUNT; piece++) {
     Song song = songAt(piece);
@@ -337,7 +343,10 @@ static void testFreePlay() {
   section(F("Free play: every note on the real D8 pin"));
   knobTo(4, KNOB_TICKS);
   tap(0);
-  check(F("Free play opens"), waitLcd(F("Free play"), 1000));
+  check(F("Tick 5 opens the Music list"), waitLcd(F("Music"), 1000));
+  knobTo(0, MUSIC_ITEMS);
+  tap(0);
+  check(F("Free play opens"), waitLcd(F("Press the keys"), 1000));
   runFor(300);
   bool tones = true, leds = true;
   for (uint8_t key = 0; key < 8; key++) {
@@ -359,7 +368,30 @@ static void testFreePlay() {
   check(F("All 8 notes have the right frequency"), tones);
   check(F("Each key lights only its own LED"), leds);
   nudge();
-  check(F("The knob leaves Free play with no Quit screen"), waitLcd(F("/7"), 1000));
+  check(F("The knob leaves Free play with no Quit screen"), waitLcd(F("Music"), 1000));
+}
+
+static void testMusic() {
+  section(F("Music: a whole song on request"));
+  Song song = songAt(0);
+  knobTo(1, MUSIC_ITEMS);
+  tap(0);
+  check(F("The song shows its title"), waitLcd((const __FlashStringHelper*)song.title, 1000));
+  check(F("The first note shows"), waitLcd(F(" 1/"), 2000));
+  runFor(20);   // the LEDs are written at the start of the next pass through the loop
+  uint8_t first = SONG_NOTE(pgm_read_byte(song.notes));
+  uint16_t hz = measureHz(100);
+  Serial.print(F("INFO First note: "));
+  Serial.print(hz);
+  Serial.print(F(" Hz, expected "));
+  Serial.println(NOTE_HZ[first]);
+  check(F("The first note sounds on D8"), near(hz, NOTE_HZ[first]));
+  check(F("The first note lights its key"), readLeds() == (1 << first));
+  check(F("The song moves on"), waitLcd(F(" 3/"), 3000));
+  tap(0);
+  check(F("A key stops the song"), waitLcd(F("Music"), 1000));
+  runFor(600);
+  check(F("Silent after stopping"), measureHz(100) == 0);
 }
 
 static void testPrompt() {
@@ -389,7 +421,7 @@ static void testPrompt() {
   playLevel(song, 0);
   check(F("Exact rhythm passes the level"), waitLcd(F("L2/12"), 2000));
   check(F("Points: 4 notes, 3 good gaps"), lcdHas(F("Pts 55")));
-  Record record = recordGet(1);
+  Record record = recordGet(slotOf(0, 1));
   check(F("Record saved at once"), record.points == 55 && record.level == 2);
   toneSeen = false;
   runFor(500);
@@ -412,7 +444,7 @@ static void testSoundOnly() {
   wrongNote(song);
   runFor(600);
   check(F("LEDs dark through a level, level-up and a mistake"), litEver == 0);
-  check(F("Separate record for this mode"), recordGet(4).points == 55);
+  check(F("Separate record for this mode"), recordGet(slotOf(1, 1)).points == 55);
   quitGame();
 }
 
@@ -452,7 +484,7 @@ static void testEasy() {
   playLevel(song, 0, 300);
   check(F("Bad rhythm still passes"), waitLcd(F("L2/12"), 3000));
   check(F("With fewer points"), lcdHas(F("Pts 40")));
-  check(F("No record saved"), recordGet(7).points == 0);
+  check(F("No record saved"), recordGet(slotOf(2, 1)).points == 0);
   quitGame();
 }
 
@@ -525,7 +557,7 @@ static void testEar() {
   }
   check(F("Mystery notes are from the current set"), candidates);
   check(F("No note twice in a row"), !repeated);
-  check(F("Ear record saved"), recordGet(9).points >= 50);
+  check(F("Ear record saved"), recordGet(EAR_SLOT).points >= 50);
   waitLcd(F("Listen"), 6000);
   waitLcd(F("Play!"), 3000);
   // Wrong on purpose: mystery unknown here, so press until a life goes.
@@ -542,8 +574,8 @@ static void testIdleAndRecords() {
   section(F("Records screen and idle screen"));
   recordsClear();
   recordUpdate(0, 1234, 5);
-  recordUpdate(3, 980, 4);
-  recordUpdate(6, 1510, 6);
+  recordUpdate(slotOf(1, 0), 980, 4);
+  recordUpdate(slotOf(2, 0), 1510, 6);
   knobTo(5, KNOB_TICKS);
   tap(0);
   knobTo(0, SONG_COUNT + 2);
@@ -591,7 +623,7 @@ static void winPiece(uint8_t mode, uint8_t piece, const __FlashStringHelper* nam
   char want[17];
   snprintf_P(want, sizeof(want), PSTR("L%u  %u pts"), song.levelCount, total);
   check(F("Final score is right"), strcmp(lcdLine(1), want) >= 0 && strncmp(lcdLine(1), want, strlen(want)) == 0);
-  Record record = recordGet(mode * SONG_COUNT + piece);
+  Record record = recordGet(slotOf(mode, piece));
   check(F("Record saved"), record.points == total && record.level == song.levelCount);
   note(F("Took, seconds"), (millis() - started) / 1000);
   runFor(5000);
@@ -658,6 +690,7 @@ void setup() {
     // Menus cleared nothing: the marker record stays for the reset test.
     check(F("Marker record is still there"), recordGet(5).points == 4321);
     testFreePlay();
+    testMusic();
     recordUpdate(5, 4321, 7);
     section(F("Real reset by the watchdog"));
     EEPROM.put(EE_PASS, passed);

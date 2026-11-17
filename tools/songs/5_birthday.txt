@@ -1,0 +1,17 @@
+# Happy Birthday (Mildred and Patty Hill, "Good Morning to All", 1893), in F. Public domain.
+# Fits C4 to C5, except the B-flat in the last line ("Hap-py" before the last "birth-day"):
+# there is no black key, so it is La (A), the nearest note in the key.
+# The dotted "Hap-py" needs a sixteenth of at least 200 ms, so the tempo is at most 75.
+title=Happy Birthday
+short=BDAY
+tempo=75
+max_notes=25
+
+Do/3 Do/1 Re/4 |
+Do/4 Fa/4 Mi/8 |
+Do/3 Do/1 Re/4 |
+Do/4 Sol/4 Fa/8 |
+Do/3 Do/1 Do'/4 |
+La/4 Fa/4 Mi/4 Re/8 |
+La/3 La/1 La/4 |
+Fa/4 Sol/4 Fa/12 |

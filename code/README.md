@@ -36,7 +36,7 @@ Records survive uploads, so use tick 7 (Reset records) to clear any from testing
 | Problem | Fix |
 | --- | --- |
 | Menu moves the wrong way | Set `KNOB_REVERSED = true` in `src/config.h` |
-| A tick shows the wrong item | Note the `knob=` value at each tick. Zones are 146 counts wide; the knob may need re-seating on the pot |
+| A tick shows the wrong item | Note the `knob=` value at the first and last tick marks and put them in `KNOB_FIRST_MARK` and `KNOB_LAST_MARK` in `src/config.h`. If the marks are far apart from the readings in the middle, the knob may need re-seating on the pot |
 | A key reads as its neighbour | Note `A0=` for all 8 keys (expected: 1023, 878, 743, 614, 490, 368, 248, 125, within about 30) and check the ladder |
 | Keys trigger by themselves | A0 wire or pull-down is loose |
 | LCD shows blocks or nothing | Adjust the contrast pot, then check the RS, E and D4–D7 wires |

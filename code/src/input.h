@@ -12,3 +12,4 @@ int8_t keyHeld();   // the key counted as pressed, or -1 after a full release
 
 uint8_t knobTick();                                 // 0 ... KNOB_TICKS-1
 uint8_t knobItem(uint8_t count, uint8_t current);   // position in a list of count items
+uint16_t knobCentre(uint8_t item, uint8_t count);    // A1 value at the middle of an item

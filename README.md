@@ -39,6 +39,7 @@ To upload from VS Code without a terminal, press **Ctrl+Shift+B**. Other actions
 | `./maestro monitor` | Uploads the game with a log of state changes | Yes |
 | `./maestro test` | Runs the tests on a simulated Uno, wired exactly as the build guide says | |
 | `./maestro test --all` | Also plays whole pieces; takes about 15 minutes | |
+| `./maestro from-audio song.mp3 --start 42 --end 70 --title "Name"` | Makes a draft song from a recording. See [the song guide](tools/songs/README.md#making-a-song-from-a-recording) | Nothing; needs `uv` |
 | `./maestro help` | Lists the commands | |
 
 Press **Ctrl+C** to stop anything that keeps running. On Windows, use `python tools\maestro_cli.py` in place of `./maestro`; this has not been tried on Windows yet.
@@ -51,6 +52,10 @@ Press **Ctrl+C** to stop anything that keeps running. On Windows, use `python to
 2. Change it. Each note looks like `Mi/4`: the name, then the length. [The song guide](tools/songs/README.md) has examples.
 3. Listen with `./maestro listen ode`.
 4. Upload with `./maestro upload`.
+
+### Make a song from an MP3
+
+Run `./maestro from-audio song.mp3 --start 42 --end 70 --title "Name"`, choosing about 15–40 s of the catchiest part. It writes a private song you can listen to and fix by hand. [The song guide](tools/songs/README.md#making-a-song-from-a-recording) explains it.
 
 ### Change a rule or timing
 
@@ -86,7 +91,7 @@ Turn the knob to choose and press any key to confirm. Turning the knob one tick 
 | 2 | Sound only | Melody on the speaker, with the key lights off |
 | 3 | Light + sound | Both |
 | 4 | Ear | A low До, then a mystery note: find its key |
-| 5 | Free play | Plays like a small piano |
+| 5 | Music | Free play (the keys play like a small piano), or any song, played in full by the device. Any key or a knob turn stops a song |
 | 6 | Records | Best scores, per mode and piece |
 | 7 | Reset records | Clears all records |
 
@@ -101,8 +106,9 @@ You have 3 lives, and Easy mode has no limit. If you stop playing for 8 s, the m
 | [HANDOFF_FOR_SOFTWARE_AGENT.md](HANDOFF_FOR_SOFTWARE_AGENT.md) | Hardware, pins and the original proposal |
 | [maestro](maestro), [tools/maestro_cli.py](tools/maestro_cli.py) | The `./maestro` command |
 | [.vscode/tasks.json](.vscode/tasks.json) | The VS Code tasks |
-| [tools/songs/](tools/songs/) | The songs: **edit these** |
+| [tools/songs/](tools/songs/) | The songs: **edit these**. Copyrighted ones go in `tools/songs/private/`, which stays off GitHub |
 | [tools/make_songs.py](tools/make_songs.py) | Turns song files into firmware data and WAV previews |
+| [tools/audio_to_song.py](tools/audio_to_song.py) | Makes a draft song file from an MP3 (`./maestro from-audio`) |
 | [code/src/config.h](code/src/config.h) | Pins, rules and timings |
 | [code/src/](code/src/) | The firmware |
 | [code/hwtest/](code/hwtest/) | The hardware test |
