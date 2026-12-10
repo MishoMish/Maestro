@@ -1,0 +1,34 @@
+% Schematic, part 1: the key ladder on A0 and the eight key LEDs. Taken from the build guide's wiring.
+\begin{circuitikz}[european, scale=1, transform shape, every node/.style={font=\footnotesize}]
+  \ctikzset{resistors/scale=0.6, bipoles/length=1.1cm}
+  \draw (0,0) node[vcc]{+5\,V} -- (0,-0.8);
+  \draw (0,-0.8) to[R, l_=\mbox{$R_{1}$ 220\,Ω}] (0,-2.05);
+  \draw (0,-2.05) to[R, l_=\mbox{$R_{2}$ 220\,Ω}] (0,-3.3);
+  \draw (0,-3.3) to[R, l_=\mbox{$R_{3}$ 220\,Ω}] (0,-4.55);
+  \draw (0,-4.55) to[R, l_=\mbox{$R_{4}$ 220\,Ω}] (0,-5.8);
+  \draw (0,-5.8) to[R, l_=\mbox{$R_{5}$ 220\,Ω}] (0,-7.05);
+  \draw (0,-7.05) to[R, l_=\mbox{$R_{6}$ 220\,Ω}] (0,-8.3);
+  \draw (0,-8.3) to[R, l_=\mbox{$R_{7}$ 220\,Ω}] (0,-9.55);
+  \draw (0,-9.55) to[R, l_=\mbox{$R_{8}$ 220\,Ω}] (0,-10.8) node[ground]{};
+  \draw (0,-0.8) node[circ]{} -- (0.6,-0.8) to[push button, l={\mbox{$S_{1}$ До}}] (2.6,-0.8) -- (3.4,-0.8) node[circ]{};
+  \draw (0,-2.05) node[circ]{} -- (0.6,-2.05) to[push button, l={\mbox{$S_{2}$ Ре}}] (2.6,-2.05) -- (3.4,-2.05) node[circ]{};
+  \draw (0,-3.3) node[circ]{} -- (0.6,-3.3) to[push button, l={\mbox{$S_{3}$ Ми}}] (2.6,-3.3) -- (3.4,-3.3) node[circ]{};
+  \draw (0,-4.55) node[circ]{} -- (0.6,-4.55) to[push button, l={\mbox{$S_{4}$ Фа}}] (2.6,-4.55) -- (3.4,-4.55) node[circ]{};
+  \draw (0,-5.8) node[circ]{} -- (0.6,-5.8) to[push button, l={\mbox{$S_{5}$ Сол}}] (2.6,-5.8) -- (3.4,-5.8) node[circ]{};
+  \draw (0,-7.05) node[circ]{} -- (0.6,-7.05) to[push button, l={\mbox{$S_{6}$ Ла}}] (2.6,-7.05) -- (3.4,-7.05) node[circ]{};
+  \draw (0,-8.3) node[circ]{} -- (0.6,-8.3) to[push button, l={\mbox{$S_{7}$ Си}}] (2.6,-8.3) -- (3.4,-8.3) node[circ]{};
+  \draw (0,-9.55) node[circ]{} -- (0.6,-9.55) to[push button, l={\mbox{$S_{8}$ До'}}] (2.6,-9.55) -- (3.4,-9.55) node[circ]{};
+  \draw (3.4,-0.8) -- (3.4,-9.55) to[R, l=\mbox{10\,kΩ}] (3.4,-10.8) node[ground]{};
+  \draw (3.4,-0.8) -- (3.4,0.3) -- (4.2,0.3) node[right]{\textbf{A0}};
+  \draw (6.6,-0.8) node[left]{\textbf{D6}} to[leDo, l={\mbox{червен}}] (8.6,-0.8) to[R, l=\mbox{220\,Ω}] (10.6,-0.8) -- (11.2,-0.8);
+  \draw (6.6,-2.05) node[left]{\textbf{D7}} to[leDo, l={\mbox{жълт}}] (8.6,-2.05) to[R, l=\mbox{220\,Ω}] (10.6,-2.05) -- (11.2,-2.05) node[circ]{};
+  \draw (6.6,-3.3) node[left]{\textbf{D9}} to[leDo, l={\mbox{зелен}}] (8.6,-3.3) to[R, l=\mbox{220\,Ω}] (10.6,-3.3) -- (11.2,-3.3) node[circ]{};
+  \draw (6.6,-4.55) node[left]{\textbf{D10}} to[leDo, l={\mbox{син}}] (8.6,-4.55) to[R, l=\mbox{220\,Ω}] (10.6,-4.55) -- (11.2,-4.55) node[circ]{};
+  \draw (6.6,-5.8) node[left]{\textbf{D13}} to[leDo, l={\mbox{бял}}] (8.6,-5.8) to[R, l=\mbox{220\,Ω}] (10.6,-5.8) -- (11.2,-5.8) node[circ]{};
+  \draw (6.6,-7.05) node[left]{\textbf{A2}} to[leDo, l={\mbox{жълт}}] (8.6,-7.05) to[R, l=\mbox{220\,Ω}] (10.6,-7.05) -- (11.2,-7.05) node[circ]{};
+  \draw (6.6,-8.3) node[left]{\textbf{A3}} to[leDo, l={\mbox{зелен}}] (8.6,-8.3) to[R, l=\mbox{220\,Ω}] (10.6,-8.3) -- (11.2,-8.3) node[circ]{};
+  \draw (6.6,-9.55) node[left]{\textbf{A4}} to[leDo, l={\mbox{червен}}] (8.6,-9.55) to[R, l=\mbox{220\,Ω}] (10.6,-9.55) -- (11.2,-9.55);
+  \draw (11.2,-0.8) -- (11.2,-10.15) node[ground]{};
+  \node[font=\small\bfseries, text=mgreen] at (1.7,1.0) {Клавиши (резисторна стълбица)};
+  \node[font=\small\bfseries, text=mred] at (8.8,1.0) {Светодиоди под клавишите};
+\end{circuitikz}

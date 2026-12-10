@@ -73,5 +73,6 @@ The songs are text files in [songs/](songs/). [songs/README.md](songs/README.md)
 
 | Path | What it is |
 | --- | --- |
+| [report/](report/) | The project description (`maestro.tex`) and the slides (`presentation.tex`), in LaTeX. Build with `latexmk -xelatex` |
 | [docs/index.html](docs/index.html) | The build guide |
 | [print/maestro_case/](print/maestro_case/) | The 3D-printed case: [assembly and wiring](print/maestro_case/README.md), [print plates](print/maestro_case/plates/HOW_TO_PRINT.md) |

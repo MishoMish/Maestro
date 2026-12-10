@@ -1,0 +1,30 @@
+% Simplified state machine of the firmware.
+\begin{tikzpicture}
+  \node[term]                                  (boot)  at (0, 0)     {Включване};
+  \node[state, line width=1.1pt]               (menu)  at (0, -1.7)  {Главно меню\\(7 позиции)};
+  \node[state]                                 (idle)  at (-4.6, -1.7) {Покой};
+  \node[state]                                 (other) at (4.6, -1.7)  {Music, Records,\\Reset};
+  \node[state]                                 (piece) at (-2.2, -3.6) {Избор на\\парче};
+  \node[state]                                 (easy)  at (-2.2, -5.3) {„Easy?“\\Да / Не};
+  \node[state, fill=mgreenl, draw=mgreen]      (game)  at (-2.2, -7.0) {Игра\\(виж алгоритъма)};
+  \node[state, fill=myelll, draw=myell!80!black] (quit) at (2.7, -7.0)  {„Quit?“\\пауза};
+  \node[state]                                 (result) at (-2.2, -8.7) {Резултат,\\рекорд};
+
+  \draw[line] (boot) -- (menu);
+  \draw[line] ([yshift=2mm]menu.west) -- node[lbl, above]{60\,s без вход} ([yshift=2mm]idle.east);
+  \draw[line] ([yshift=-2mm]idle.east) -- node[lbl, below]{докосване} ([yshift=-2mm]menu.west);
+  \draw[line] ([yshift=2mm]menu.east) -- node[lbl, above]{позиции 5–7} ([yshift=2mm]other.west);
+  \draw[line] ([yshift=-2mm]other.west) -- node[lbl, below]{Back} ([yshift=-2mm]menu.east);
+
+  \draw[line] ([xshift=-6mm]menu.south) |- node[lbl, pos=0.3, left]{1–3} (piece.east);
+  \draw[line] ([xshift=4mm]menu.south) |- node[lbl, pos=0.2, right]{4: Ear} (easy.east);
+  \draw[line] (piece) -- (easy);
+  \draw[line] (easy) -- (game);
+
+  \draw[line] ([yshift=2mm]game.east) -- node[lbl, above]{регулаторът} ([yshift=2mm]quit.west);
+  \draw[line] ([yshift=-2mm]quit.west) -- node[lbl, below]{Не} ([yshift=-2mm]game.east);
+  \draw[line] (quit.north) |- node[lbl, pos=0.25, right]{Да} ($(menu.south)+(12mm,-6mm)$) -- ([xshift=12mm]menu.south);
+
+  \draw[line] (game) -- node[lbl, right]{край} (result);
+  \draw[line] (result.west) -- ++(-12mm,0) |- node[lbl, pos=0.25, left]{клавиш} (piece.west);
+\end{tikzpicture}

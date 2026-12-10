@@ -1,0 +1,28 @@
+% Hardware block diagram: inputs, the Uno, outputs.
+\begin{tikzpicture}[node distance=6mm and 30mm]
+  \node[mcu] (uno) {\textbf{Arduino Uno R3}\\[1mm]ATmega328P\\16 MHz\\[2mm]
+    \footnotesize Flash 32 KB\\\footnotesize SRAM 2 KB\\\footnotesize EEPROM 1 KB\\[1mm]\footnotesize(рекордите)};
+
+  \node[inbox, left=of uno, yshift=17mm, minimum width=36mm] (keys) {8 клавиша\\резисторна стълбица\\8\,×\,220\,Ω + 10\,kΩ};
+  \node[inbox, below=of keys, minimum width=36mm] (pot) {Потенциометър 10\,kΩ\\(ротационен регулатор,\\7 позиции)};
+  \node[inbox, below=of pot, minimum width=36mm] (seed) {A5 несвързан\\(шум за random)};
+  \node[box, below=8mm of seed, minimum width=36mm] (pwr) {USB power bank\\5\,V};
+
+  \node[outbox, right=of uno, yshift=17mm, minimum width=36mm] (leds) {8 LED-а под клавишите\\8\,×\,220\,Ω};
+  \node[outbox, below=of leds, minimum width=36mm] (piezo) {Пиезо високоговорител};
+  \node[outbox, below=of piezo, minimum width=36mm] (lcd) {LCD 16\,×\,2 (HD44780)\\4-битов режим};
+  \node[box, below=8mm of lcd, minimum width=36mm] (contrast) {Потенциометър\\контраст на LCD};
+
+  \draw[line] (keys.east) -- node[lbl, above]{A0} (keys.east -| uno.west);
+  \draw[line] (pot.east) -- node[lbl, above]{A1} (pot.east -| uno.west);
+  \draw[line] (seed.east) -- node[lbl, above]{A5} (seed.east -| uno.west);
+  \draw[line] (pwr.east) -| node[lbl, pos=0.25, above]{USB-B} (uno.south);
+
+  \draw[line] (leds.west -| uno.east) -- node[lbl, above]{D6, D7, D9, D10,} node[lbl, below]{D13, A2–A4} (leds.west);
+  \draw[line] (piezo.west -| uno.east) -- node[lbl, above]{D8} (piezo.west);
+  \draw[line] (lcd.west -| uno.east) -- node[lbl, above]{D2–D5, D11, D12} (lcd.west);
+  \draw[line] (contrast.north) -- node[lbl, right]{V0} (lcd.south);
+
+  \node[font=\footnotesize\bfseries, text=mgreen, above=1mm of keys] {Входове};
+  \node[font=\footnotesize\bfseries, text=mred, above=1mm of leds] {Изходи};
+\end{tikzpicture}

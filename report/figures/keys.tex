@@ -1,0 +1,23 @@
+% Reading the resistor ladder with debounce, every 5 ms.
+\begin{tikzpicture}[node distance=5mm and 10mm]
+  \node[term] (t) {На всеки 5\,ms};
+  \node[proc, below=of t] (read) {$v \leftarrow$ analogRead(A0)\\$k \leftarrow 8 - \lfloor (v+64)/128 \rfloor$};
+  \node[dec, below=of read] (same) {$k$ = кандидатът?};
+  \node[proc, right=12mm of same] (new) {кандидат $\leftarrow k$\\брояч $\leftarrow 1$, запомни $t$};
+  \node[proc, below=of same] (inc) {брояч $\leftarrow$ брояч $+1$};
+  \node[dec, below=of inc] (three) {брояч = 3?};
+  \node[dec, below=of three] (none) {$k$ = няма?};
+  \node[proc, right=12mm of none] (rel) {отпуснат};
+  \node[dec, below=of none] (was) {Преди беше\\отпуснат?};
+  \node[good, below=of was] (press) {Ново натискане $k$\\с време $t$};
+
+  \draw[line] (t) -- (read);
+  \draw[line] (read) -- (same);
+  \draw[line] (same) -- node[lbl, above]{не} (new);
+  \draw[line] (same) -- node[lbl, right]{да} (inc);
+  \draw[line] (inc) -- (three);
+  \draw[line] (three) -- node[lbl, right]{да} (none);
+  \draw[line] (none) -- node[lbl, above]{да} (rel);
+  \draw[line] (none) -- node[lbl, right]{не} (was);
+  \draw[line] (was) -- node[lbl, right]{да} (press);
+\end{tikzpicture}

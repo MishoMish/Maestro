@@ -1,0 +1,41 @@
+% One attempt at a level: the core algorithm of the melody modes.
+\begin{tikzpicture}[node distance=5mm and 10mm]
+  \node[term] (start) {Начало на ниво $n$};
+  \node[proc, below=of start] (play) {Изсвири първите $k_n$ ноти\\(светлина и/или звук)};
+  \node[proc, below=of play] (wait) {Чакай клавиш};
+  \node[dec, below=of wait] (ok) {Нотата\\вярна ли е?};
+  \node[proc, below=of ok] (gap) {Сравни интервала\\с написания};
+  \node[dec, below=of gap] (last) {Последна\\нота от $k_n$?};
+  \node[dec, below=of last] (rhythm) {Лоши интервали\\$> 1/3$?};
+  \node[good, below=of rhythm] (pass) {+ точки, $n \leftarrow n+1$\\запис на рекорд};
+  \node[dec, below=of pass] (won) {$n$ = брой\\нива?};
+  \node[term, below=of won, fill=mgreenl, draw=mgreen] (win) {Победа: цялото парче};
+
+  \node[bad, right=12mm of ok] (life) {− 1 живот};
+  \node[dec, right=12mm of life] (dead) {Животи\\= 0?};
+  \node[term, below=of dead, fill=mredl, draw=mred] (over) {Край на играта};
+  \node[proc, left=12mm of wait] (timeout) {8\,s без клавиш:\\повтори без наказание};
+  \node[bad, right=12mm of rhythm] (rbad) {Сигнал „ритъм“,\\без загубен живот};
+
+  \draw[line] (start) -- (play);
+  \draw[line] (play) -- (wait);
+  \draw[line] (wait) -- (ok);
+  \draw[line] (ok) -- node[lbl, right]{да} (gap);
+  \draw[line] (gap) -- (last);
+  \draw[line] (last) -- node[lbl, right]{да} (rhythm);
+  \draw[line] (rhythm) -- node[lbl, right]{не} (pass);
+  \draw[line] (pass) -- (won);
+  \draw[line] (won) -- node[lbl, right]{да} (win);
+
+  \draw[line] (ok) -- node[lbl, above]{не} (life);
+  \draw[line] (life) -- (dead);
+  \draw[line] (dead) -- node[lbl, right]{да} (over);
+  \draw[line] (dead.north) |- node[lbl, pos=0.25, right]{не} (play.east);
+  \draw[line] (last.west) -- ++(-6mm,0) |- node[lbl, pos=0.25, left]{не} (wait.west);
+  \draw[line] (wait.north west) ++(0,-1mm) -- ++(0,0); % anchor helper
+  \draw[line, dashed] (timeout.north) |- (play.west);
+  \draw[line, dashed] (wait.west) -- (timeout.east);
+  \draw[line] (rhythm) -- node[lbl, above]{да} (rbad);
+  \draw[line] (rbad.north) |- ([yshift=2mm]play.east);
+  \draw[line] (won.west) -- ++(-14mm,0) |- node[lbl, pos=0.25, left]{не} (start.west);
+\end{tikzpicture}

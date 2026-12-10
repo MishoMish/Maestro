@@ -1,0 +1,20 @@
+% Software modules and the song pipeline.
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[box, minimum width=44mm, line width=1.1pt] (main) {\textbf{main.cpp}\\машина на състоянията,\\правила на играта};
+  \node[inbox, below left=10mm and -6mm of main, minimum width=27mm] (input) {\textbf{input.cpp}\\клавиши,\\потенциометър};
+  \node[outbox, below=10mm of main, minimum width=27mm] (output) {\textbf{output.cpp}\\LED, звук, LCD};
+  \node[memo, below right=10mm and -6mm of main, minimum width=27mm] (records) {\textbf{records.cpp}\\рекорди в EEPROM};
+  \node[box, left=14mm of main, minimum width=27mm] (config) {\textbf{config.h}\\пинове, константи};
+  \node[box, right=14mm of main, minimum width=27mm] (mel) {\textbf{melodies\_data.h}\\песни в PROGMEM};
+  \node[box, draw=mgrey, fill=mgreyl, above=9mm of mel, minimum width=27mm] (gen) {\textbf{make\_songs.py}\\(на компютъра)};
+  \node[box, draw=mgrey, fill=mgreyl, left=9mm of gen, minimum width=27mm] (txt) {\textbf{songs/*.txt}\\ноти като текст};
+
+  \draw[line] (main) -- (input);
+  \draw[line] (main) -- (output);
+  \draw[line] (main) -- (records);
+  \draw[line] (main) -- (config);
+  \draw[line] (main) -- (mel);
+  \draw[line] (txt) -- (gen);
+  \draw[line] (gen) -- node[lbl, right]{генерира} (mel);
+  \node[lbl, below=2mm of output] {стрелките показват „използва“};
+\end{tikzpicture}

@@ -1,0 +1,33 @@
+% Shared colours and TikZ styles for the report and the slides.
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+
+\definecolor{mblue}{HTML}{1F4E79}
+\definecolor{mlight}{HTML}{DCE6F2}
+\definecolor{mgreen}{HTML}{2E7D32}
+\definecolor{mgreenl}{HTML}{E3F1E4}
+\definecolor{mred}{HTML}{B71C1C}
+\definecolor{mredl}{HTML}{F8E1E1}
+\definecolor{myell}{HTML}{F9A825}
+\definecolor{myelll}{HTML}{FFF6DA}
+\definecolor{mgrey}{HTML}{555555}
+\definecolor{mgreyl}{HTML}{F2F2F2}
+
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  every node/.style={font=\small},
+  box/.style={draw=mblue, fill=mlight, rounded corners=2pt, align=center, minimum height=8mm, inner sep=4pt, line width=0.6pt},
+  inbox/.style={box, draw=mgreen, fill=mgreenl},
+  outbox/.style={box, draw=mred, fill=mredl},
+  memo/.style={box, draw=myell!80!black, fill=myelll},
+  mcu/.style={box, fill=white, draw=mblue, line width=1.2pt, minimum width=34mm, minimum height=52mm},
+  state/.style={box, minimum width=22mm},
+  start/.style={box, ellipse, draw=mgrey, fill=mgreyl, minimum height=7mm},
+  proc/.style={box, minimum width=34mm},
+  dec/.style={diamond, aspect=2.2, draw=myell!80!black, fill=myelll, align=center, inner sep=1pt, line width=0.6pt, font=\footnotesize},
+  term/.style={box, rounded corners=3.5mm, draw=mgrey, fill=mgreyl, minimum width=26mm},
+  good/.style={box, draw=mgreen, fill=mgreenl, minimum width=34mm},
+  bad/.style={box, draw=mred, fill=mredl, minimum width=34mm},
+  line/.style={->, line width=0.6pt, draw=mgrey},
+  lbl/.style={font=\scriptsize, text=mgrey, fill=white, inner sep=1pt},
+}

@@ -1,0 +1,290 @@
+% Маестро: презентация. Компилира се с: latexmk -xelatex presentation.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme[progressbar=frametitle, numbering=fraction]{metropolis}
+\usepackage{fontspec}
+\usepackage[english,bulgarian]{babel}
+\setsansfont{Open Sans}[BoldFont={Open Sans Semibold}]
+\setmonofont{DejaVu Sans Mono}[Scale=0.8]
+\usepackage{booktabs}
+\usepackage{listings}
+\input{style}
+\usepackage{circuitikz}
+
+\graphicspath{{../print/maestro_case/preview/}}
+\setbeamercolor{frametitle}{bg=mblue}
+\setbeamercolor{progress bar}{fg=myell}
+\setbeamercolor{alerted text}{fg=mred}
+
+\lstset{
+  language=C++, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{mblue}\bfseries, commentstyle=\color{mgreen},
+  backgroundcolor=\color{mgreyl}, frame=none, columns=fullflexible, keepspaces=true,
+  morekeywords={uint8_t,int8_t,uint16_t,uint32_t,PROGMEM},
+}
+
+\title{Маестро}
+\subtitle{Интерактивен тренажор за музикален слух и памет}
+\author{Богомил Бойков Стоянов, ФН 7MI3400949 \\ Михаил Бойков Доброславски, ФН 4MI3401007}
+\institute{ФМИ, СУ „Св. Климент Охридски“ \\ Проектиране на роботизирани системи с Ардуино, проф. Йоаннис Патиас}
+\date{2027}
+
+\begin{document}
+
+\maketitle
+
+% ----------------------------------------------------------------
+\begin{frame}{Проблемът}
+  \begin{itemize}
+    \item Музикалният слух и паметта се тренират с \textbf{много повторения}, които бързо омръзват,
+          особено на децата.
+    \item Повечето обучителни игри разчитат \textbf{едновременно на звук и картина}.
+    \item Така изключват хората със \alert{слухови} или \alert{зрителни} затруднения.
+  \end{itemize}
+  \vspace{4mm}
+  \textbf{Задача:} просто, самостоятелно устройство, което прави тренировката игра и може да се
+  ползва само със светлина или само със звук.
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Решението: „Маестро“}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \includegraphics[width=\textwidth]{assembled.png}
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Устройството свирва мелодия, потребителят я повтаря на \textbf{8 клавиша}.
+        \item Известни произведения, които се \textbf{разкриват постепенно}: всяко ниво добавя фраза.
+        \item Без компютър и интернет, захранване от \textbf{USB power bank}.
+        \item За деца, начинаещи музиканти и центрове за деца със сензорни затруднения.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Режими}
+  \small
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Режим} & \textbf{Мелодията се подава с} & \textbf{Тренира} \\
+    \midrule
+    Light only     & светлина, пиезото мълчи       & зрителна памет \\
+    Sound only     & звук, светодиодите са тъмни   & слух \\
+    Light + sound  & и двете                       & начинаещи \\
+    Ear            & опорно До + непозната нота    & разпознаване на тон \\
+    Music          & свободно свирене, цели песни  &  \\
+    \bottomrule
+  \end{tabular}
+  \vspace{4mm}
+  \begin{itemize}
+    \item 3 живота, оценка на ритъма, точки и \textbf{рекорди за всеки режим} в EEPROM.
+    \item Управление само с \textbf{един ротационен регулатор и 8-те клавиша}; зелено = да, червено = не.
+  \end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Хардуер}
+  \centering
+  \resizebox{!}{0.78\textheight}{\input{figures/hardware}}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Принципна схема: клавиши и светодиоди}
+  \centering
+  \resizebox{!}{0.84\textheight}{\input{figures/schematic_keys}}
+\end{frame}
+
+\begin{frame}{Принципна схема: Arduino, дисплей, звук, потенциометър}
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/schematic_main}}
+\end{frame}
+
+\begin{frame}{8 клавиша на 1 извод: резисторна стълбица}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+      \begin{itemize}
+        \item 8\,×\,220\,Ω последователно между 5\,V и маса.
+        \item Всеки клавиш свързва една точка от веригата с A0.
+        \item 10\,kΩ pull-down: без натискане A0 = 0.
+        \item Декодиране: $k = 8 - \lfloor (v + 64)/128 \rfloor$.
+      \end{itemize}
+      \vspace{3mm}
+      Използвани изводи: \textbf{17 от 20}. Без стълбицата биха трябвали 24.
+    \column{0.45\textwidth}
+      \small
+      \begin{tabular}{@{}l r r@{}}
+        \toprule
+        \textbf{Клавиш} & \textbf{Изчислено} & \textbf{Измерено} \\
+        \midrule
+        До   & 1023 & 1023 \\
+        Ре   & 878  & 878 \\
+        Ми   & 742  & 743 \\
+        Фа   & 614  & 613 \\
+        Сол  & 489  & 488 \\
+        Ла   & 368  & 366 \\
+        Си   & 247  & 246 \\
+        До'  & 125  & 124 \\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Бюджет}
+  \centering\small
+  \begin{tabular}{@{}l l r@{}}
+    \toprule
+    \textbf{Компонент} & \textbf{Източник} & \textbf{Цена} \\
+    \midrule
+    Arduino Uno R3                          & комплект          & 27,00\,€ \\
+    LCD 16\,×\,2                            & комплект          & 4,00\,€ \\
+    Пиезо, 2 потенциометъра, 8 бутона, 8 LED & комплект         & 4,00\,€ \\
+    18 резистора, проводници, USB кабел     & комплект          & 3,55\,€ \\
+    2 breadboard-а, проводници мъжко-женско & отделно          & 8,50\,€ \\
+    USB power bank                          & отделно           & 12,00\,€ \\
+    Филамент за кутията (около 250\,g)      & отделно           & 5,50\,€ \\
+    \midrule
+    \textbf{Общо}                           &                   & \textbf{около 65\,€} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{4mm}
+
+  \footnotesize Приблизителни пазарни цени. Нищо не е запоявано или лепено.
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Кутия}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+      \includegraphics[width=\textwidth]{exploded.png}
+    \column{0.45\textwidth}
+      \begin{itemize}
+        \item 3D печат, около 20 часа.
+        \item Клавишите: един бял „гребен“ с гъвкави панти, под всеки бутон и LED.
+        \item Без винтове и лепило, панелите щракват.
+        \item Поставките за Arduino и breadboard стават и за следващи проекти.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Структура на софтуера}
+  \centering
+  \resizebox{0.9\textwidth}{!}{\input{figures/software}}
+  \vspace{3mm}
+
+  \small C++ в PlatformIO, около 1400 реда. Песните са текст, а скрипт ги превръща в C таблици.
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Алгоритъм: машина на състоянията}
+  \begin{columns}[c]
+    \column{0.62\textwidth}
+      \centering
+      \resizebox{\textwidth}{!}{\input{figures/states}}
+    \column{0.38\textwidth}
+      \small
+      \begin{itemize}
+        \item Един \texttt{loop()} без \texttt{delay()}, времето се мери с \texttt{millis()}.
+        \item Всеки цикъл: входове $\rightarrow$ сигнали $\rightarrow$ състояние $\rightarrow$ дисплей.
+        \item Реагира на клавиш дори докато свири.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Алгоритъм: един опит на ниво}
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/attempt_wide}}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}[fragile]{Ритъм и точки}
+  \begin{itemize}
+    \item За всяка нота: интервал от предишното натискане срещу написаната дължина при истинското темпо.
+    \item Под половината или над двойната дължина е \alert{лош интервал}.
+    \item Повече от 1/3 лоши: нивото се повтаря, \textbf{без загубен живот}.
+  \end{itemize}
+  \begin{lstlisting}
+uint32_t written = (uint32_t)SONG_LEN(previous) * song.sixteenthMs;
+uint32_t played  = pressedAt - lastPressAt;
+if (played * 2 < written || played > written * 2) badGaps++;
+else goodGaps++;
+  \end{lstlisting}
+  \vspace{1mm}
+  Точки: 10 на нота, 5 за интервал навреме, 50 за всеки останал живот при цяло произведение.
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Технически решения}
+  \begin{columns}[t]
+    \column{0.5\textwidth}
+      \textbf{Четене на клавишите}
+      \begin{itemize}\small
+        \item На всеки 5\,ms; приема се след 3 еднакви четения.
+        \item Записва се кога натискането е \emph{започнало}, за точен ритъм.
+        \item Потенциометър: изглаждане + хистерезис 20.
+      \end{itemize}
+      \textbf{Сигнали като таблици}
+      \begin{itemize}\small
+        \item \{честота, ms, светодиоди\}, пускат се от опашка.
+        \item Каналите се изключват според режима.
+      \end{itemize}
+    \column{0.5\textwidth}
+      \textbf{Памет (2\,KB RAM)}
+      \begin{itemize}\small
+        \item Песни, текстове и сигнали в \texttt{PROGMEM} (flash).
+        \item Нота = 1 байт: 3 бита клавиш, 5 бита дължина.
+      \end{itemize}
+      \textbf{Рекорди в EEPROM}
+      \begin{itemize}\small
+        \item 49 байта: версия + 16 рекорда по 3 байта.
+        \item Запис само при подобрение, за да се пести ресурсът на клетките.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Оценка на ефективността}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \begin{tabular}{@{}l r@{}}
+        \toprule
+        Flash памет        & около 46\,\% \\
+        RAM                & около 23\,\% \\
+        Най-бавен \texttt{loop()} & 14,6\,ms \\
+        Четене на клавиши  & на 5\,ms \\
+        Използвани изводи  & 17 / 20 \\
+        Отклонение на A0   & $\le 2$ \\
+        \bottomrule
+      \end{tabular}
+    \column{0.5\textwidth}
+      \begin{itemize}\small
+        \item Голям резерв в паметта въпреки 5 произведения.
+        \item Закъснение при натискане не се усеща.
+      \end{itemize}
+  \end{columns}
+  \vspace{3mm}
+  \small\textbf{Ограничения:} един клавиш наведнъж, един тон без сила на звука, дисплей без кирилица,
+  опростени мелодии в една октава.
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Възможни подобрения}
+  \begin{itemize}
+    \item \textbf{Черни клавиши или втора октава}: втора стълбица на свободния A5.
+    \item \textbf{Сила на звука}: потенциометър или малък усилвател.
+    \item \textbf{Запис на мелодия} от учителя директно на устройството.
+    \item \textbf{Вградена батерия} със зареждане.
+    \item \textbf{Статистика за напредъка} и експорт през USB.
+    \item \textbf{OLED дисплей} с кирилица.
+  \end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}[standout]
+  Благодарим за вниманието!\\[4mm]
+  \normalsize Въпроси?
+\end{frame}
+
+\end{document}
