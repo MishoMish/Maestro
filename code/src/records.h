@@ -1,4 +1,4 @@
-// High scores in EEPROM (Q19, Q30): one per mode per piece, plus one for Ear.
+// High scores in EEPROM: one per mode per piece, plus one for Ear.
 #pragma once
 #include <Arduino.h>
 

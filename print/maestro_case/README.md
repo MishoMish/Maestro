@@ -106,9 +106,6 @@ Kit parts used: 17 × 220 Ω and 1 × 10 kΩ (the kit has 22 and 22).
 
 LED colours (one per note): До red, Ре yellow, Ми green, Фа blue, Сол white, Ла yellow, Си green, До red.
 
-### Test sketch
-`maestro_hw_test/maestro_hw_test.ino`: lights every LED, then each key lights its own LED and plays its note. The LCD shows the A0 reading and the knob value, so you can check all the wiring before writing the real game.
-
 ## 6. Reusing the Uno tray in the next project
 
 In a new box: `use <uno_kit.scad>`, then call `kit_posts(x, y, uno_tray_size()[0], uno_tray_size()[1])` on the box floor. The tray then drops in and locks the same way as in this box. The lid is for when the board is stored or carried on its own.

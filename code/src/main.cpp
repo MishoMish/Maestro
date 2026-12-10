@@ -1,15 +1,10 @@
-// Маестро: one non-blocking state machine (Q2). The rules are in DECISIONS.md.
+// Maestro: one non-blocking state machine, timed with millis().
 #include <Arduino.h>
 #include "config.h"
 #include "input.h"
 #include "melodies_data.h"
 #include "output.h"
 #include "records.h"
-
-#ifdef MAESTRO_SELFTEST     // the self-test owns setup() and loop(), and calls the game's
-#define setup gameSetup
-#define loop gameLoop
-#endif
 
 enum State : uint8_t {
   ST_BOOT, ST_MENU, ST_PIECE, ST_RECORDS, ST_YESNO, ST_MESSAGE, ST_MUSIC, ST_FREE, ST_IDLE, ST_SONG,
@@ -24,9 +19,9 @@ enum After : uint8_t { AFTER_RESUME, AFTER_QUESTION, AFTER_INTRO, AFTER_WIN, AFT
 
 static const char MENU_NAMES[KNOB_TICKS][14] PROGMEM = {
   "Light only", "Sound only", "Light + sound", "Ear", "Music", "Records", "Reset records"};
-static const uint8_t MUSIC_ITEMS = SONG_COUNT + 2;   // Q36: Free play, every song, Back
+static const uint8_t MUSIC_ITEMS = SONG_COUNT + 2;   // Free play, every song, Back
 static const char NOTE_NAMES[8][4] PROGMEM = {"Do", "Re", "Mi", "Fa", "Sol", "La", "Si", "Do'"};
-static const uint8_t EAR_NOTE_ORDER[8] PROGMEM = {0, 2, 4, 7, 5, 1, 3, 6};  // Q14: До Ми Сол first
+static const uint8_t EAR_NOTE_ORDER[8] PROGMEM = {0, 2, 4, 7, 5, 1, 3, 6};  // Do, Mi, Sol come first
 
 static const char MSG_LISTEN[] PROGMEM = "Listen";
 static const char MSG_WATCH[] PROGMEM = "Watch";
@@ -87,7 +82,6 @@ static void setState(State next) {
   state = next;
   stateSince = now;
   screenDirty = true;
-  DBG(next);
 }
 
 static void stopEcho() {
@@ -110,6 +104,18 @@ static void announceItem(uint8_t item, uint8_t count, bool lastIsBack) {
   }
 }
 
+// Follows the knob in a list of count items. Returns true when the item changed.
+static bool listTurn(uint8_t count, bool lastIsBack) {
+  uint8_t item = knobItem(count, menuItem);
+  if (item == menuItem) return false;
+  menuItem = item;
+  cueStop();
+  announceItem(item, count, lastIsBack);
+  idleSince = now;
+  screenDirty = true;
+  return true;
+}
+
 static void goMenu() {
   menuItem = tick;
   ledsSet(1 << menuItem);
@@ -125,7 +131,7 @@ static void goPieceList() {
   setState(ST_PIECE);
 }
 
-// Q36: the Music list on tick 5. Free play, then every song in full, then Back.
+// the Music list on tick 5. Free play, then every song in full, then Back.
 static void goMusicList() {
   menuItem = knobItem(MUSIC_ITEMS, 255);
   announceItem(menuItem, MUSIC_ITEMS, true);
@@ -135,7 +141,7 @@ static void goMusicList() {
 
 static void openYesNo(YesNo kind) {
   yesNoKind = kind;
-  yesNoValue = false;   // always opens on No (Q9)
+  yesNoValue = false;   // always opens on No
   yesNoTick = tick;
   ledsSet(MASK_RED);
   cueTone(196, 150, 0, true, true);
@@ -184,7 +190,7 @@ static void playStop() {
   playNoteOn = false;
 }
 
-// Q36: a whole song, played by the device. Outside a game, so it uses every channel (Q8).
+// a whole song, played by the device. Outside a game, so it uses every channel.
 static void startSong(uint8_t index) {
   mode = MODE_BOTH;
   memcpy_P(&song, &SONGS[index], sizeof(Song));
@@ -215,9 +221,8 @@ static void drawGame() {
     if (easy) snprintf_P(line0, sizeof(line0), PSTR("Ear L%u EASY"), earLevel);
     else snprintf_P(line0, sizeof(line0), PSTR("Ear L%u Lives:%u"), earLevel, lives);
   } else {
-    uint8_t shown = level < song.levelCount ? level + 1 : song.levelCount;
-    if (easy) snprintf_P(line0, sizeof(line0), PSTR("L%u/%u EASY"), shown, song.levelCount);
-    else snprintf_P(line0, sizeof(line0), PSTR("L%u/%u Lives:%u"), shown, song.levelCount, lives);
+    if (easy) snprintf_P(line0, sizeof(line0), PSTR("L%u/%u EASY"), reachedLevel(), song.levelCount);
+    else snprintf_P(line0, sizeof(line0), PSTR("L%u/%u Lives:%u"), reachedLevel(), song.levelCount, lives);
   }
   snprintf_P(line1, sizeof(line1), PSTR("Pts %-5u %6S"), points, gameMessage);
   lcdShow(line0, line1);
@@ -264,10 +269,10 @@ static void enterResult() {
   ledsSet(0);
   bool newRecord = !easy && points > recordAtStart;
   if (gameWon) cuePlay(CUE_HAPPY, true, true);
-  else if (mode == MODE_LIGHT) cuePlay(CUE_SAD, true, true);   // Q29: silent play is over
+  else if (mode == MODE_LIGHT) cuePlay(CUE_SAD, true, true);   // silent play is over
   if (usesSound()) {
     uint8_t beeps = reachedLevel() < MAX_LEVEL_BEEPS ? reachedLevel() : MAX_LEVEL_BEEPS;
-    cuePlay(CUE_BEEP, false, true, beeps);   // Q20
+    cuePlay(CUE_BEEP, false, true, beeps);
   }
   if (newRecord) cuePlay(CUE_FANFARE, true, usesSound());
   idleSince = now;
@@ -293,27 +298,17 @@ static void startGame() {
   echoKey = -1;
   recordAtStart = recordGet(recordIndex()).points;
   gameMessage = MSG_LISTEN;
-  DBG(F("game start"));
 }
 
 static void loseLife() {
   if (!easy && lives > 0) lives--;
 }
 
-static void finishFeedback() {
-  ledsSet(0);
-  switch (afterFeedback) {
-    case AFTER_GAME_OVER: startGameOver(); break;
-    case AFTER_WIN: startWin(); break;
-    default: beginAttempt(); break;
-  }
-}
-
 static void judgeAttempt() {
   stopEcho();
   uint8_t notes = pgm_read_byte(song.cuts + level);
   uint8_t gaps = notes - 1;
-  bool rhythmBad = (uint16_t)badGaps * 3 > gaps;   // Q13
+  bool rhythmBad = (uint16_t)badGaps * 3 > gaps;
   if (rhythmBad && !easy) {
     cuePlay(CUE_RHYTHM, usesLight(), usesSound());
     afterFeedback = AFTER_RESUME;
@@ -350,7 +345,7 @@ static void handleMelodyPress(uint8_t key, uint32_t pressedAt) {
   echoKey = key;
   if (usesLight()) ledsSet(1 << key);
   if (usesSound()) toneOn(NOTE_HZ[key]);
-  if (notePos > 0) {   // Q12: compare with the written gap at the real tempo
+  if (notePos > 0) {   // compare with the written gap at the real tempo
     uint8_t previous = pgm_read_byte(song.notes + notePos - 1);
     uint32_t written = (uint32_t)SONG_LEN(previous) * song.sixteenthMs;
     uint32_t played = pressedAt - lastPressAt;
@@ -367,7 +362,7 @@ static bool waitTimedOut() {
   if (keyHeld() >= 0) inputSince = now;
   if (now - inputSince < REPLAY_AFTER_MS) return false;
   stopEcho();
-  if (idleReplays >= MAX_IDLE_REPLAYS) {   // Q17: nobody is playing
+  if (idleReplays >= MAX_IDLE_REPLAYS) {   // nobody is playing
     saveRecord();
     cuePlay(CUE_BACK, true, true);
     goMenu();
@@ -383,14 +378,19 @@ static uint8_t earNoteCount() {
   return count < 8 ? count : 8;
 }
 
+static uint8_t earMask() {   // the keys in play at this level
+  uint8_t mask = 0;
+  for (uint8_t i = 0; i < earNoteCount(); i++) mask |= 1 << pgm_read_byte(&EAR_NOTE_ORDER[i]);
+  return mask;
+}
+
 static void earDrawNotes() {
   // Names of the possible notes, in key order, over both lines.
   char* out = line0;
   uint8_t room = 16;
   line0[0] = 0;
   line1[0] = 0;
-  uint8_t mask = 0;
-  for (uint8_t i = 0; i < earNoteCount(); i++) mask |= 1 << pgm_read_byte(&EAR_NOTE_ORDER[i]);
+  uint8_t mask = earMask();
   for (uint8_t key = 0; key < 8; key++) {
     if (!(mask >> key & 1)) continue;
     char name[4];
@@ -410,8 +410,7 @@ static void earDrawNotes() {
 
 static void earStartIntro() {
   afterFeedback = AFTER_INTRO;
-  uint8_t mask = 0;
-  for (uint8_t i = 0; i < earNoteCount(); i++) mask |= 1 << pgm_read_byte(&EAR_NOTE_ORDER[i]);
+  uint8_t mask = earMask();
   cueTone(0, PROMPT_LEAD_MS, 0, false, false);
   for (uint8_t key = 0; key < 8; key++) {
     if (mask >> key & 1) cueTone(NOTE_HZ[key], 320, 1 << key, true, true);
@@ -423,7 +422,7 @@ static void earPlayQuestion() {
   afterFeedback = AFTER_RESUME;
   ledsSet(0);
   cueTone(0, PROMPT_LEAD_MS, 0, false, false);
-  cueTone(NOTE_HZ[0], 400, 0, false, true);    // reference: low До
+  cueTone(NOTE_HZ[0], 400, 0, false, true);    // reference note: low Do
   cueTone(0, 250, 0, false, false);
   cueTone(NOTE_HZ[earNote], 650, 0, false, true);
   setMessage(MSG_LISTEN);
@@ -470,9 +469,9 @@ static void earHandleAnswer(uint8_t key) {
   setState(ST_FEEDBACK);
 }
 
-static void resumeAfterPause() {
-  baseTick = tick;
-  stopEcho();
+// What follows feedback, or a "Quit?" answered No.
+static void continueGame() {
+  ledsSet(0);
   switch (afterFeedback) {
     case AFTER_GAME_OVER: startGameOver(); break;
     case AFTER_WIN: startWin(); break;
@@ -605,7 +604,6 @@ static bool isMenuLike() {
 }
 
 static void enterPause() {
-  DBG(F("pause"));
   cueStop();
   playStop();
   stopEcho();
@@ -638,7 +636,8 @@ static void handleYesNoChoice() {
         goMenu();
       } else {
         cuePlay(CUE_CONFIRM, true, true);
-        resumeAfterPause();
+        baseTick = tick;
+        continueGame();
       }
       break;
   }
@@ -657,7 +656,7 @@ static void handleMenuPress() {
       break;
     case ITEM_EAR:
       mode = MODE_EAR;
-      openYesNo(YN_EASY);   // Q34
+      openYesNo(YN_EASY);
       break;
     case ITEM_MUSIC:
       goMusicList();
@@ -675,7 +674,6 @@ static void handleMenuPress() {
 }
 
 void setup() {
-  DBG_BEGIN();
   outputBegin();
   recordsBegin();
   inputBegin();
@@ -695,13 +693,13 @@ void loop() {
   uint32_t pressedAt = 0;
   bool pressed = keyTakePress(key, pressedAt);
 
-  // Q9: one knob tick during a game pauses it.
+  // one knob tick during a game pauses it.
   if (inGame() && tick != baseTick) {
     enterPause();
     pressed = false;
   }
 
-  // Q27: back to the idle screen after a minute with no input.
+  // back to the idle screen after a minute with no input.
   if (isMenuLike()) {
     if (pressed || keyHeld() >= 0) idleSince = now;
     if (now - idleSince >= IDLE_AFTER_MS) {
@@ -722,25 +720,12 @@ void loop() {
       break;
 
     case ST_MENU:
-      if (tick != menuItem) {
-        menuItem = tick;
-        cueStop();
-        announceItem(menuItem, KNOB_TICKS, false);
-        idleSince = now;
-        screenDirty = true;
-      }
+      listTurn(KNOB_TICKS, false);
       if (pressed) handleMenuPress();
       break;
 
-    case ST_PIECE: {
-      uint8_t item = knobItem(SONG_COUNT + 1, menuItem);
-      if (item != menuItem) {
-        menuItem = item;
-        cueStop();
-        announceItem(item, SONG_COUNT + 1, true);
-        idleSince = now;
-        screenDirty = true;
-      }
+    case ST_PIECE:
+      listTurn(SONG_COUNT + 1, true);
       if (pressed) {
         cueStop();
         ledsSet(0);
@@ -755,18 +740,9 @@ void loop() {
         }
       }
       break;
-    }
 
-    case ST_RECORDS: {
-      uint8_t item = knobItem(SONG_COUNT + 2, menuItem);
-      if (item != menuItem) {
-        menuItem = item;
-        cueStop();
-        announceItem(item, SONG_COUNT + 2, true);
-        idleSince = now;
-        stateSince = now;
-        screenDirty = true;
-      }
+    case ST_RECORDS:
+      if (listTurn(SONG_COUNT + 2, true)) stateSince = now;
       if ((now - stateSince) % RECORD_FLIP_MS < 25) screenDirty = true;
       if (pressed && menuItem == SONG_COUNT + 1) {
         cueStop();
@@ -775,7 +751,6 @@ void loop() {
         goMenu();
       }
       break;
-    }
 
     case ST_YESNO:
       if (tick != yesNoTick) {
@@ -808,7 +783,7 @@ void loop() {
         }
         screenDirty = true;
       }
-      if (tick != baseTick) {   // Q33: nothing to lose, so no "Quit?" screen
+      if (tick != baseTick) {   // nothing to lose, so no "Quit?" screen
         ledsSet(0);
         toneOff();
         freeKey = -1;
@@ -818,15 +793,8 @@ void loop() {
       break;
     }
 
-    case ST_MUSIC: {
-      uint8_t item = knobItem(MUSIC_ITEMS, menuItem);
-      if (item != menuItem) {
-        menuItem = item;
-        cueStop();
-        announceItem(item, MUSIC_ITEMS, true);
-        idleSince = now;
-        screenDirty = true;
-      }
+    case ST_MUSIC:
+      listTurn(MUSIC_ITEMS, true);
       if (pressed) {
         cueStop();
         ledsSet(0);
@@ -845,13 +813,12 @@ void loop() {
         }
       }
       break;
-    }
 
     case ST_SONG: {
       bool wasOn = playNoteOn;
       bool finished = playUpdate();
       if (playNoteOn && !wasOn) screenDirty = true;   // show each note as it starts
-      if (pressed || tick != baseTick) {   // Q36: any key or a knob turn stops the song
+      if (pressed || tick != baseTick) {   // any key or a knob turn stops the song
         playStop();
         cuePlay(CUE_BACK, true, true);
         goMusicList();
@@ -894,19 +861,7 @@ void loop() {
     }
 
     case ST_FEEDBACK:
-      if (!cueBusy()) {
-        if (afterFeedback == AFTER_QUESTION) {
-          ledsSet(0);
-          earNewQuestion();
-        } else if (afterFeedback == AFTER_INTRO) {
-          ledsSet(0);
-          earStartIntro();
-        } else if (isEar() && afterFeedback == AFTER_RESUME) {
-          earPlayQuestion();
-        } else {
-          finishFeedback();
-        }
-      }
+      if (!cueBusy()) continueGame();
       break;
 
     case ST_EAR_INTRO:

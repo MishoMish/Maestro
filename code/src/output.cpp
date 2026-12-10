@@ -10,7 +10,7 @@ struct Step {
   uint8_t mask;     // LEDs lit during this step, 0 = keep the normal LEDs
 };
 
-// Happy cues rise in a major key; sad cues fall in a minor key (Q20).
+// Happy cues rise in a major key; sad cues fall in a minor key.
 static const Step S_STARTUP[] PROGMEM = {{262, 70, 1}, {294, 70, 2}, {330, 70, 4}, {349, 70, 8},
   {392, 70, 16}, {440, 70, 32}, {494, 70, 64}, {523, 140, 128}, {0, 0, 0}};
 static const Step S_CONFIRM[] PROGMEM = {{523, 60, MASK_GREEN}, {784, 90, MASK_GREEN}, {0, 0, 0}};
@@ -181,6 +181,3 @@ void lcdShow(const char* line0, const char* line1) {
   shownValid = true;
 }
 
-#ifdef MAESTRO_SELFTEST
-const char* lcdLine(uint8_t row) { return shown[row]; }
-#endif

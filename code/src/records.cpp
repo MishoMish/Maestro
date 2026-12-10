@@ -7,6 +7,8 @@
 static const uint8_t RECORD_COUNT = SONG_COUNT * 3 + 1;
 static const uint8_t RECORD_VERSION = 0x40 + SONG_COUNT;
 
+static_assert(sizeof(Record) == 3, "the EEPROM layout stores 3 bytes per record");
+
 static int addressOf(uint8_t index) { return 1 + index * 3; }
 
 void recordsBegin() {
@@ -15,20 +17,15 @@ void recordsBegin() {
 
 Record recordGet(uint8_t index) {
   Record record;
-  uint8_t low = EEPROM.read(addressOf(index));
-  uint8_t high = EEPROM.read(addressOf(index) + 1);
-  record.points = low | (uint16_t)high << 8;
-  record.level = EEPROM.read(addressOf(index) + 2);
+  EEPROM.get(addressOf(index), record);
   return record;
 }
 
 void recordUpdate(uint8_t index, uint16_t points, uint8_t level) {
   Record best = recordGet(index);
-  if (points > best.points) {
-    EEPROM.update(addressOf(index), points & 0xFF);
-    EEPROM.update(addressOf(index) + 1, points >> 8);
-  }
-  if (level > best.level) EEPROM.update(addressOf(index) + 2, level);
+  if (points > best.points) best.points = points;
+  if (level > best.level) best.level = level;
+  EEPROM.put(addressOf(index), best);   // writes only the bytes that changed
 }
 
 void recordsClear() {

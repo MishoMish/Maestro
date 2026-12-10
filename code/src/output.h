@@ -14,7 +14,7 @@ void ledsSet(uint8_t mask);   // shown whenever no cue is lighting the LEDs
 void toneOn(uint16_t hz);
 void toneOff();
 
-// Cues play one after another. light/sound choose the channels allowed (Q8).
+// Cues play one after another. light/sound choose the channels allowed.
 void cuePlay(CueId cue, bool light, bool sound, uint8_t repeats = 1);
 void cueTone(uint16_t hz, uint16_t ms, uint8_t mask, bool light, bool sound);
 void cueStop();
