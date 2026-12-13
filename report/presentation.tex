@@ -11,7 +11,7 @@
 \input{style}
 \usepackage{circuitikz}
 
-\graphicspath{{../print/maestro_case/preview/}}
+\graphicspath{{../print/maestro_case/preview/}{photos/}}
 \setbeamercolor{frametitle}{bg=mblue}
 \setbeamercolor{progress bar}{fg=myell}
 \setbeamercolor{alerted text}{fg=mred}
@@ -26,7 +26,7 @@
 \title{Маестро}
 \subtitle{Интерактивен тренажор за музикален слух и памет}
 \author{Богомил Бойков Стоянов, ФН 7MI3400949 \\ Михаил Бойков Доброславски, ФН 4MI3401007}
-\institute{ФМИ, СУ „Св. Климент Охридски“ \\ Проектиране на роботизирани системи с Ардуино, проф. Йоаннис Патиас}
+\institute{ФМИ, СУ „Св. Климент Охридски“ \\ Проектиране на роботизирани системи (Design of Robotic Systems), проф. Йоаннис Патиас}
 \date{2027}
 
 \begin{document}
@@ -50,7 +50,8 @@
 \begin{frame}{Решението: „Маестро“}
   \begin{columns}[c]
     \column{0.5\textwidth}
-      \includegraphics[width=\textwidth]{assembled.png}
+      \includegraphics[width=\textwidth]{device_menu.jpg}\\[-1mm]
+      {\scriptsize\color{mgrey} Работещото устройство, с отворена кутия}
     \column{0.5\textwidth}
       \begin{itemize}
         \item Устройството свирва мелодия, потребителят я повтаря на \textbf{8 клавиша}.
@@ -72,7 +73,7 @@
     Sound only     & звук, светодиодите са тъмни   & слух \\
     Light + sound  & и двете                       & начинаещи \\
     Ear            & опорно До + непозната нота    & разпознаване на тон \\
-    Music          & свободно свирене, цели песни  &  \\
+    Music          & свободно свирене, цели песни  & свободна игра \\
     \bottomrule
   \end{tabular}
   \vspace{4mm}
@@ -106,7 +107,7 @@
         \item 8\,×\,220\,Ω последователно между 5\,V и маса.
         \item Всеки клавиш свързва една точка от веригата с A0.
         \item 10\,kΩ pull-down: без натискане A0 = 0.
-        \item Декодиране: $k = 8 - \lfloor (v + 64)/128 \rfloor$.
+        \item Декодиране: $k = 8 - \lfloor (v + 64)/128 \rfloor$\\ {\small (0 = До \ldots\ 7 = До')}.
       \end{itemize}
       \vspace{3mm}
       Използвани изводи: \textbf{17 от 20}. Без стълбицата биха трябвали 24.
@@ -118,11 +119,11 @@
         \midrule
         До   & 1023 & 1023 \\
         Ре   & 878  & 878 \\
-        Ми   & 742  & 743 \\
+        Ми   & 743  & 743 \\
         Фа   & 614  & 613 \\
-        Сол  & 489  & 488 \\
+        Сол  & 490  & 488 \\
         Ла   & 368  & 366 \\
-        Си   & 247  & 246 \\
+        Си   & 248  & 246 \\
         До'  & 125  & 124 \\
         \bottomrule
       \end{tabular}
@@ -156,7 +157,8 @@
 \begin{frame}{Кутия}
   \begin{columns}[c]
     \column{0.55\textwidth}
-      \includegraphics[width=\textwidth]{exploded.png}
+      \includegraphics[width=0.9\textwidth]{exploded.png}\\[-1mm]
+      {\scriptsize\color{mgrey} 3D модел на частите}
     \column{0.45\textwidth}
       \begin{itemize}
         \item 3D печат, около 20 часа.
@@ -170,7 +172,7 @@
 % ----------------------------------------------------------------
 \begin{frame}{Структура на софтуера}
   \centering
-  \resizebox{0.9\textwidth}{!}{\input{figures/software}}
+  \resizebox{0.82\textwidth}{!}{\input{figures/software}}
   \vspace{3mm}
 
   \small C++ в PlatformIO, около 1400 реда. Песните са текст, а скрипт ги превръща в C таблици.
@@ -250,8 +252,8 @@ else goodGaps++;
     \column{0.5\textwidth}
       \begin{tabular}{@{}l r@{}}
         \toprule
-        Flash памет        & около 46\,\% \\
-        RAM                & около 23\,\% \\
+        Flash памет        & 48\,\% \\
+        RAM                & 23\,\% \\
         Най-бавен \texttt{loop()} & 14,6\,ms \\
         Четене на клавиши  & на 5\,ms \\
         Използвани изводи  & 17 / 20 \\
@@ -261,7 +263,8 @@ else goodGaps++;
     \column{0.5\textwidth}
       \begin{itemize}\small
         \item Голям резерв в паметта въпреки 5 произведения.
-        \item Закъснение при натискане не се усеща.
+        \item Дори при най-бавния \texttt{loop()} натискането се приема за под 50\,ms.
+        \item 510\,ms звук на 600\,ms нота: нарочно, за да се чуват отделно еднакви ноти.
       \end{itemize}
   \end{columns}
   \vspace{3mm}
@@ -272,7 +275,7 @@ else goodGaps++;
 % ----------------------------------------------------------------
 \begin{frame}{Възможни подобрения}
   \begin{itemize}
-    \item \textbf{Черни клавиши или втора октава}: втора стълбица на свободния A5.
+    \item \textbf{Черни клавиши или втора октава}: втора стълбица на A5.
     \item \textbf{Сила на звука}: потенциометър или малък усилвател.
     \item \textbf{Запис на мелодия} от учителя директно на устройството.
     \item \textbf{Вградена батерия} със зареждане.

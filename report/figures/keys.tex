@@ -1,7 +1,7 @@
 % Reading the resistor ladder with debounce, every 5 ms.
 \begin{tikzpicture}[node distance=5mm and 10mm]
   \node[term] (t) {На всеки 5\,ms};
-  \node[proc, below=of t] (read) {$v \leftarrow$ analogRead(A0)\\$k \leftarrow 8 - \lfloor (v+64)/128 \rfloor$};
+  \node[proc, below=of t] (read) {$v \leftarrow$ analogRead(A0)\\$k \leftarrow 8 - \lfloor (v+64)/128 \rfloor$\\{\footnotesize ($k$ = 0 за До \ldots\ 7 за До'; $v < 64$: няма)}};
   \node[dec, below=of read] (same) {$k$ = кандидатът?};
   \node[proc, right=12mm of same] (new) {кандидат $\leftarrow k$\\брояч $\leftarrow 1$, запомни $t$};
   \node[proc, below=of same] (inc) {брояч $\leftarrow$ брояч $+1$};

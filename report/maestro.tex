@@ -20,7 +20,7 @@
 \input{style}
 \usepackage{circuitikz}
 
-\graphicspath{{../print/maestro_case/preview/}}
+\graphicspath{{../print/maestro_case/preview/}{photos/}}
 \setlist{itemsep=2pt, topsep=4pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small, labelfont=bf}
@@ -35,10 +35,12 @@
   numbers=left, numberstyle=\tiny\color{mgrey}, numbersep=6pt,
   frame=single, rulecolor=\color{mgrey!40},
   backgroundcolor=\color{mgreyl},
-  breaklines=true, columns=fullflexible, keepspaces=true,
+  breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false,
   xleftmargin=1.2em, framexleftmargin=1.2em,
   morekeywords={uint8_t,int8_t,uint16_t,int16_t,uint32_t,int32_t,PROGMEM},
 }
+\lstdefinestyle{full}{basicstyle=\ttfamily\scriptsize, numberstyle=\tiny\color{mgrey}, frame=none,
+  backgroundcolor=\color{white}, xleftmargin=2.2em, framexleftmargin=0pt}
 
 \begin{document}
 
@@ -48,7 +50,7 @@
   {\large СОФИЙСКИ УНИВЕРСИТЕТ „СВ. КЛИМЕНТ ОХРИДСКИ“\par}
   {\large Факултет по математика и информатика\par}
   \vspace{1.2cm}
-  {\normalsize Дисциплина: Проектиране на роботизирани системи с Ардуино\par}
+  {\normalsize Дисциплина: Проектиране на роботизирани системи (Design of Robotic Systems)\par}
   \vspace{2.5cm}
   {\Large КУРСОВ ПРОЕКТ\par}
   \vspace{0.6cm}
@@ -56,7 +58,8 @@
   \vspace{0.4cm}
   {\large Интерактивен тренажор за музикален слух и памет\par}
   \vspace{1cm}
-  \includegraphics[width=0.62\textwidth]{assembled.png}
+  \includegraphics[width=0.66\textwidth]{device_menu.jpg}\par
+  \vspace{1mm}{\small\itshape Работещото устройство\par}
   \vfill
   \begin{tabular}{@{}l l l@{}}
     \toprule
@@ -221,10 +224,24 @@
 Клавишите са един общ отпечатан „гребен“ от бяла пластмаса с гъвкави панти, а под всеки има бутон и
 светодиод, така че клавишът свети целият.
 
+Фигура~\ref{fig:photo} показва реалното устройство в работа. Кутията е отворена, за да се вижда
+свързването: Arduino, breadboard-ът с бутоните и светодиодите, потенциометърът и пиезото. Фигура~\ref{fig:exploded}
+е 3D моделът, по който са отпечатани частите.
+
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\textwidth]{exploded.png}
-  \caption{Частите на кутията}
+  \includegraphics[height=5.6cm]{device_menu.jpg}\hfill
+  \includegraphics[height=5.6cm]{device_open.jpg}
+  \caption{Реалното устройство: вляво главното меню (позиция 2/7, „Sound only“), вдясно началният
+           екран. Кутията е отворена, за да се вижда свързването.}
+  \label{fig:photo}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{exploded.png}
+  \caption{Частите на кутията (3D модел)}
+  \label{fig:exploded}
 \end{figure}
 
 \subsection{Софтуер}
@@ -321,7 +338,8 @@ $k_n$ ноти от произведението, като границите $k
 \section{Source code}
 
 Програмата е написана на C++ за Arduino в средата PlatformIO и е около 1400 реда.
-Пълният код е в хранилището на проекта: \url{https://github.com/MishoMish/Maestro}.
+Пълният код е в приложение~\ref{app:code} в края на документа, а също и в хранилището на проекта:
+\url{https://github.com/MishoMish/Maestro}. Тук са показани най-важните части.
 
 \begin{table}[H]
 \centering
@@ -424,15 +442,24 @@ Do/4 Do/4 Re/4 Mi/4 |
 \section{Оценка на ефективността}
 
 \begin{itemize}
-  \item \textbf{Памет:} програмата заема около 46\,\% от flash паметта и 23\,\% от RAM. Въпреки
-        5-те произведения и многото текстове има голям резерв, защото данните са в \texttt{PROGMEM}.
-  \item \textbf{Бързина:} най-бавното минаване през \texttt{loop()} е измерено на 14,6\,ms, а
-        клавишите се четат на всеки 5\,ms, така че закъснение при натискане не се усеща.
-  \item \textbf{Точност на времената:} нота с написана дължина 600\,ms е измерена на 510\,ms звук
-        (85\,\%), а автоматичното повторение става точно на 8000\,ms.
+  \item \textbf{Памет:} програмата заема 48\,\% от flash паметта (15\,528 от 32\,256 байта) и 23\,\%
+        от RAM (480 от 2048 байта). Въпреки 5-те произведения и многото текстове има голям резерв,
+        защото данните са в \texttt{PROGMEM}.
+  \item \textbf{Бързина:} клавишите се проверяват на всеки 5\,ms. Най-бавното измерено минаване през
+        \texttt{loop()} е 14,6\,ms и тогава следващата проверка закъснява. Дори в най-лошия случай
+        натискането се приема след 3 проверки, т.е. за под 50\,ms, което не се усеща. Моментът на
+        натискането се отклонява най-много с едно минаване (около 15\,ms), а това е пренебрежимо
+        спрямо допуска за ритъм (от половин до двойна дължина на нотата).
+  \item \textbf{Точност на времената:} нота с написана дължина 600\,ms звучи 510\,ms. Тези 85\,\%
+        са нарочни (\texttt{SOUND\_PERCENT}): кратката тишина след всяка нота позволява две еднакви
+        поредни ноти да се чуят отделно. Автоматичното повторение е измерено точно на 8000\,ms.
   \item \textbf{Изводи:} 17 от 20 извода на Uno. Без резисторната стълбица клавишите биха изисквали
         8 извода, а общо 24, повече, отколкото платката има.
 \end{itemize}
+
+Размерът на програмата е по данни на компилатора (PlatformIO). Времената са измерени по време на
+разработката с тест, който пуска истинската игра на самата платка със скриптиран играч и отчита
+резултатите през серийния порт.
 
 \paragraph{Ограничения.} Надеждно се чете само един клавиш наведнъж. Пиезото свири само един тон
 и няма регулиране на звука. Дисплеят не поддържа кирилица, затова текстът на екрана е на латиница,
@@ -444,7 +471,8 @@ Do/4 Do/4 Re/4 Mi/4 |
 
 \begin{itemize}
   \item \textbf{Повече клавиши:} черни клавиши или втора октава чрез втора резисторна стълбица на
-        свободния A5, за да не се налага песните няма да се адаптират.
+        A5, за да не се налага песните да се адаптират. Тогава началната стойност на \texttt{random()}
+        може да се взима от времето до първото натискане вместо от шума на A5.
   \item \textbf{Регулиране на звука} с потенциометър последователно на пиезото или с малък усилвател.
   \item \textbf{Песни без компютър:} режим за запис, в който учителят изсвирва мелодия и тя се пази
         в EEPROM.
@@ -453,5 +481,57 @@ Do/4 Do/4 Re/4 Mi/4 |
         резултата, и експорт през USB.
   \item \textbf{Дисплей с кирилица} (графичен OLED), за да се показват имената на нотите на български.
 \end{itemize}
+
+
+% ---------------------------------------------------------------- Приложение
+\clearpage
+\appendix
+\section{Пълен код}\label{app:code}
+Кодът е вмъкнат директно от файловете на проекта, така че съвпада с хранилището.
+Песните \texttt{songs/*.txt} и генерираният от тях \texttt{melodies\_data.h} са част от него.
+
+\subsection*{\texttt{code/src/main.cpp}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/main.cpp}}
+\lstinputlisting[language=C++, style=full]{../code/src/main.cpp}
+
+\subsection*{\texttt{code/src/input.h}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/input.h}}
+\lstinputlisting[language=C++, style=full]{../code/src/input.h}
+
+\subsection*{\texttt{code/src/input.cpp}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/input.cpp}}
+\lstinputlisting[language=C++, style=full]{../code/src/input.cpp}
+
+\subsection*{\texttt{code/src/output.h}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/output.h}}
+\lstinputlisting[language=C++, style=full]{../code/src/output.h}
+
+\subsection*{\texttt{code/src/output.cpp}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/output.cpp}}
+\lstinputlisting[language=C++, style=full]{../code/src/output.cpp}
+
+\subsection*{\texttt{code/src/records.h}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/records.h}}
+\lstinputlisting[language=C++, style=full]{../code/src/records.h}
+
+\subsection*{\texttt{code/src/records.cpp}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/records.cpp}}
+\lstinputlisting[language=C++, style=full]{../code/src/records.cpp}
+
+\subsection*{\texttt{code/src/config.h}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/config.h}}
+\lstinputlisting[language=C++, style=full]{../code/src/config.h}
+
+\subsection*{\texttt{code/src/melodies\_data.h}}
+\addcontentsline{toc}{subsection}{\texttt{code/src/melodies\_data.h}}
+\lstinputlisting[language=C++, style=full]{../code/src/melodies_data.h}
+
+\subsection*{\texttt{code/platformio.ini}}
+\addcontentsline{toc}{subsection}{\texttt{code/platformio.ini}}
+\lstinputlisting[language={}, style=full]{../code/platformio.ini}
+
+\subsection*{\texttt{songs/make\_songs.py}}
+\addcontentsline{toc}{subsection}{\texttt{songs/make\_songs.py}}
+\lstinputlisting[language=Python, style=full]{../songs/make_songs.py}
 
 \end{document}
